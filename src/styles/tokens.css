@@ -1,11 +1,28 @@
-@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
-  --f-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --f-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
   --f-body: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  --f-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
   --f-hand: 'Caveat', 'Segoe Print', cursive;
 
   --col: 1080px;
@@ -21,8 +38,8 @@
   --ink-2: #565b64;
   --line: rgba(17, 18, 20, 0.12);
   --hatch: rgba(17, 18, 20, 0.07);
-  --accent: #e8590c;
-  --accent-text: #c2410c;
+  --accent: #1d6d9d;
+  --accent-text: #1d6d9d;
   --on-accent: #fff;
   --heat-0: rgba(17, 18, 20, 0.06);
   color-scheme: light;
@@ -36,8 +53,8 @@
   --ink-2: #9ca3af;
   --line: rgba(255, 255, 255, 0.12);
   --hatch: rgba(255, 255, 255, 0.06);
-  --accent: #ff8a4c;
-  --accent-text: #ff8a4c;
+  --accent: #5aa9d6;
+  --accent-text: #5aa9d6;
   --on-accent: #111214;
   --heat-0: rgba(255, 255, 255, 0.06);
   color-scheme: dark;

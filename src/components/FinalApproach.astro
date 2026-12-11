@@ -38,7 +38,7 @@
   .gs { position: absolute; right: 1.25rem; top: 50%; translate: 0 -50%; width: 14px; height: 120px; opacity: 0; transition: opacity 0.3s;
     background: radial-gradient(circle, rgba(255,255,255,.6) 2px, transparent 2.5px) center / 14px 24px repeat-y; }
   .gs::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; border-top: 2px solid #fff; }
-  .gs-dia { position: absolute; left: 50%; top: calc(50% + var(--dev, 0) * 48px); width: 12px; height: 12px; translate: -50% -50%; rotate: 45deg; background: #ff8a4c; transition: top 0.1s linear; }
+  .gs-dia { position: absolute; left: 50%; top: calc(50% + var(--dev, 0) * 48px); width: 12px; height: 12px; translate: -50% -50%; rotate: 45deg; background: #5aa9d6; transition: top 0.1s linear; }
   .flying .hud, .flying .gs { opacity: 1; }
   .overlay {
     position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.75rem; text-align: center; padding: 1rem;
@@ -73,7 +73,7 @@
   bg.width = W; bg.height = H;
   {
     const b = bg.getContext('2d')!;
-    const stops = ['#141833', '#2b2350', '#5b2f5e', '#a3465b', '#e07a55', '#f5b36b'];
+    const stops = ['#123247', '#1d5670', '#3f7f99', '#8d93bf', '#d3a6c2', '#f3cfc8'];
     for (let y = 0; y < HY; y++) {
       const t = (y / HY) * (stops.length - 1);
       for (let x = 0; x < W; x++) {
