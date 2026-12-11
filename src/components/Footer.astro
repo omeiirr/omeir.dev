@@ -1,13 +1,11 @@
 ---
 import Icon from './Icon.astro';
-import SkyStrip from './SkyStrip.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props { site: CollectionEntry<'site'>['data']; sections: { id: string; label: string }[] }
 const { site, sections } = Astro.props;
 const city = site.location.split(',')[0];
 ---
 <footer class="footer">
-  <SkyStrip night />
   <div class="inner">
     <div class="top mono">
       <span class="signal"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> SIGNAL</span>
@@ -43,7 +41,7 @@ const city = site.location.split(',')[0];
 
 <style>
   .footer { background: #0e1012; color: #e5e7eb; --ink-2: #9ca3af; }
-  .inner { max-width: var(--col); margin-inline: auto; padding: 1rem var(--pad) 2rem; }
+  .inner { max-width: var(--col); margin-inline: auto; padding: 1.5rem var(--pad) 2rem; }
   .top { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.75rem; color: #9ca3af; flex-wrap: wrap; }
   .signal { display: inline-flex; gap: 0.6rem; align-items: center; }
   .eq { display: inline-flex; gap: 2px; align-items: end; height: 12px; }
