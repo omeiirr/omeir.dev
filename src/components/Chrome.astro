@@ -10,35 +10,37 @@ interface Props {
 const { sections, socials, resumeHref } = Astro.props;
 const push = activity.github?.latestPush;
 ---
-{push && (
-  <div class="pill-wrap">
-    <a class="pill" href={push.url} aria-describedby="pill-pop" data-ago={push.at}>
-      <span class="live" aria-hidden="true"></span>
-      <span class="ago">recently</span>
-      <span class="sr-only">: latest GitHub push</span>
-    </a>
-    <div class="pop-card" id="pill-pop" role="tooltip">
-      <span class="mono muted">Latest push</span>
-      <p>Pushed to <strong>{push.repo ?? 'a private repo'}</strong> · <span class="ago">recently</span></p>
-      <span class="mono see">See on GitHub <Icon name="arrow" /></span>
-    </div>
-  </div>
-)}
-
-<nav class="ticks" aria-label="Sections">
+<!-- altitude tape: sections sit at even heights; the bottom (100%) is where the landing scene takes over -->
+<nav class="alt" aria-label="Sections">
+  <span class="alt-scale" aria-hidden="true"></span>
   <ol>
-    {sections.map((s) => (
-      <li>
+    {sections.map((s, i) => (
+      <li style={`top: ${(i / sections.length) * 100}%`}>
         <a href={`#${s.id}`} data-tick={s.id}>
-          <span class="tick" aria-hidden="true"></span>
           <span class="tick-label">{s.label}</span>
+          <span class="tick" aria-hidden="true"></span>
         </a>
       </li>
     ))}
   </ol>
+  <div class="alt-box" aria-hidden="true"><span><b data-alt>10,000</b> ft</span><span class="alt-label" data-alt-label>Top</span></div>
 </nav>
 
 <div class="topbar">
+  {push && (
+    <div class="push-wrap">
+      <a class="tb-btn push" href={push.url} aria-describedby="push-pop" data-ago={push.at}>
+        <span class="beacon" aria-hidden="true"></span>
+        <span class="push-what">Last push</span> <span class="ago">recently</span>
+        <span class="sr-only">: latest GitHub push</span>
+      </a>
+      <div class="pop-card" id="push-pop" role="tooltip">
+        <span class="mono muted">Latest push</span>
+        <p>Pushed to <strong>{push.repo ?? 'a private repo'}</strong> · <span class="ago">recently</span></p>
+        <span class="mono see">See on GitHub <Icon name="arrow" /></span>
+      </div>
+    </div>
+  )}
   <button class="tb-btn" type="button" data-theme-cycle aria-label="Theme: light. Change theme">
     <span class="theme-ico" aria-hidden="true"></span><span class="theme-name">Light</span>
   </button>
@@ -81,17 +83,16 @@ const push = activity.github?.latestPush;
 </dialog>
 
 <style>
-  /* top-left activity pill */
-  .pill-wrap { position: fixed; top: 1rem; left: 1rem; z-index: 40; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.7rem;
-    font: 500 0.75rem/1 var(--f-mono); text-decoration: none; color: var(--ink);
-    background: color-mix(in srgb, var(--paper) 85%, transparent); backdrop-filter: blur(8px);
-    border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line);
+  /* last push, first in the top bar; the beacon double-flashes like an aircraft anti-collision light */
+  .push-wrap { position: relative; }
+  .beacon { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; opacity: 0.3; animation: strobe 2.4s infinite; }
+  @keyframes strobe {
+    0%, 8% { opacity: 1; box-shadow: 0 0 6px 1px #e5484d; }
+    4%, 12%, 100% { opacity: 0.3; box-shadow: none; }
   }
-  .live { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 25%, transparent); }
+  :global([data-motion='reduce']) .beacon { animation: none; opacity: 1; }
   .pop-card {
-    position: absolute; top: calc(100% + 0.5rem); left: 0; width: 15rem; padding: 0.85rem 1rem;
+    position: absolute; top: calc(100% + 0.5rem); right: 0; width: 15rem; padding: 0.85rem 1rem;
     background: var(--paper); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px -12px rgba(0,0,0,.25);
     font-size: 0.875rem; line-height: 1.4;
     opacity: 0; translate: 0 -4px; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease-out);
@@ -99,28 +100,39 @@ const push = activity.github?.latestPush;
   .pop-card p { margin: 0.35rem 0 0.6rem; }
   .see { display: inline-flex; gap: 0.3rem; align-items: center; color: var(--accent-text); }
   .see :global(svg) { width: 0.9rem; }
-  .pill-wrap:hover .pop-card, .pill-wrap:focus-within .pop-card { opacity: 1; translate: 0 0; }
+  .push-wrap:hover .pop-card, .push-wrap:focus-within .pop-card { opacity: 1; translate: 0 0; }
 
-  /* middle-left section ticks */
-  .ticks { position: fixed; left: 1.25rem; top: 50%; translate: 0 -50%; z-index: 30; }
-  .ticks ol { display: grid; gap: 0.55rem; }
-  .ticks a { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0; text-decoration: none; }
-  .tick { width: 12px; height: 2px; border-radius: 2px; background: var(--ink-2); opacity: 0.5; transition: width 0.3s var(--ease-out), background-color 0.3s, opacity 0.3s; }
+  /* right-edge altitude tape */
+  .alt { position: fixed; right: 1.25rem; top: 50%; translate: 0 -50%; height: min(56vh, 30rem); width: 14px; z-index: 30; transition: opacity 0.3s; }
+  .alt-scale {
+    position: absolute; inset: 0 0 0 auto; width: 6px; border-right: 1px solid var(--line);
+    background: repeating-linear-gradient(var(--ink-2) 0 1px, transparent 1px 10px); opacity: 0.45;
+  }
+  .alt ol { position: absolute; inset: 0; }
+  .alt li { position: absolute; right: 0; translate: 0 -50%; }
+  .alt a { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; text-decoration: none; }
+  .tick { width: 14px; height: 2px; border-radius: 2px; background: var(--ink-2); transition: background-color 0.3s; }
+  .alt a[aria-current='true'] .tick { background: var(--accent); }
   .tick-label {
-    font: 500 0.6875rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em;
+    font: 500 0.6875rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
     padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--ink); color: var(--paper);
-    opacity: 0; translate: -4px 0; transition: opacity 0.2s, translate 0.2s var(--ease-out); pointer-events: none;
+    opacity: 0; translate: 4px 0; transition: opacity 0.2s, translate 0.2s var(--ease-out); pointer-events: none;
   }
-  .ticks a:hover .tick-label, .ticks a:focus-visible .tick-label { opacity: 1; translate: 0 0; }
-  .ticks a[aria-current='true'] .tick { width: 26px; background: var(--accent); opacity: 1; }
-  /* the current section stays named once the gutter fits the longest label; hovering others still shows their pill */
-  @media (min-width: 1360px) {
-    .ticks a[aria-current='true'] .tick-label { opacity: 1; translate: 0 0; background: none; color: var(--accent-text); padding-inline: 0; }
+  .alt a:hover .tick-label, .alt a:focus-visible .tick-label { opacity: 1; translate: 0 0; }
+  /* readout window riding the tape, like a cockpit altimeter */
+  .alt-box {
+    position: absolute; right: calc(100% + 8px); top: calc(var(--pos, 0) * 100%); translate: 0 -50%;
+    display: grid; justify-items: end; gap: 0.15rem; padding: 0.35rem 0.5rem; border-radius: 6px;
+    background: var(--ink); color: var(--paper); font: 500 0.625rem/1 var(--f-mono); white-space: nowrap; pointer-events: none;
   }
-  /* over full-bleed sections ([data-no-rail]) and the footer below them the rail fades out */
-  .ticks { transition: opacity 0.3s; }
-  .ticks[data-off]:not(:focus-within) { opacity: 0; pointer-events: none; }
-  @media (max-width: 1279px) { .ticks { display: none; } }
+  .alt-box::after { content: ''; position: absolute; left: 100%; top: 50%; translate: 0 -50%; border: 5px solid transparent; border-left-color: var(--ink); }
+  .alt-box b { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .alt-label { text-transform: uppercase; letter-spacing: 0.06em; color: color-mix(in srgb, var(--paper) 70%, transparent); }
+  /* the section name only fits beside the column from 1440px; below that the readout is just the altitude */
+  @media (max-width: 1439px) { .alt-label { display: none; } }
+  /* over full-bleed sections ([data-no-rail]) and the footer below them the tape fades out */
+  .alt[data-off]:not(:focus-within) { opacity: 0; pointer-events: none; }
+  @media (max-width: 1279px) { .alt { display: none; } }
 
   /* top-right utility bar */
   .topbar { position: fixed; top: 1rem; right: 1rem; z-index: 40; display: flex; gap: 0.4rem; }
@@ -136,7 +148,7 @@ const push = activity.github?.latestPush;
   :global([data-theme-pref='light']) .theme-ico { background: transparent; }
   :global([data-theme-pref='dark']) .theme-ico { background: currentColor; }
   @media (max-width: 640px) {
-    .theme-name, .recruiter { display: none; }
+    .theme-name, .recruiter, .push-what { display: none; }
     .tb-btn[data-theme-cycle] { width: 2.1rem; padding: 0; justify-content: center; }
   }
 
@@ -175,11 +187,11 @@ const push = activity.github?.latestPush;
   const store = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} };
   const applyPrefs = () => (window as any).__applyPrefs();
 
-  // activity pill
-  const pill = document.querySelector<HTMLElement>('[data-ago]');
-  if (pill) {
-    const at = pill.dataset.ago!;
-    const tick = () => document.querySelectorAll('.pill-wrap .ago').forEach((n) => (n.textContent = timeAgo(at)));
+  // last push
+  const push = document.querySelector<HTMLElement>('[data-ago]');
+  if (push) {
+    const at = push.dataset.ago!;
+    const tick = () => document.querySelectorAll('.push-wrap .ago').forEach((n) => (n.textContent = timeAgo(at)));
     tick();
     setInterval(tick, 60_000);
   }
@@ -218,17 +230,37 @@ const push = activity.github?.latestPush;
   menu.addEventListener('click', (e) => { if (e.target === menu) menu.close(); });
   menu.querySelectorAll('[data-menu-link]').forEach((a) => a.addEventListener('click', () => menu.close()));
 
-  // section ticks
-  const rail = document.querySelector<HTMLElement>('.ticks')!;
-  const ticks = new Map([...document.querySelectorAll<HTMLElement>('[data-tick]')].map((a) => [a.dataset.tick!, a]));
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      ticks.forEach((a, id) => a.setAttribute('aria-current', String(id === e.target.id)));
-      rail.toggleAttribute('data-off', e.target.hasAttribute('data-no-rail'));
-    }
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  ticks.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
-  // full-bleed sections hide the rail; the landing has no tick, so it is observed here too
-  document.querySelectorAll('[data-no-rail]').forEach((s) => io.observe(s));
+  // altitude tape: scrolling is a descent from 10,000 ft that reaches 1,200 ft where the landing scene
+  // takes over (its own readout starts there). Within a section the altitude moves proportionally.
+  const tape = document.querySelector<HTMLElement>('.alt')!;
+  const marks = [...tape.querySelectorAll<HTMLElement>('[data-tick]')]
+    .map((a) => ({ a, el: document.getElementById(a.dataset.tick!)!, label: a.textContent!.trim() }))
+    .filter((m) => m.el);
+  const end = document.getElementById('approach');
+  const noRail = [...document.querySelectorAll<HTMLElement>('[data-no-rail]')];
+  const altOut = tape.querySelector('[data-alt]')!;
+  const labelOut = tape.querySelector('[data-alt-label]')!;
+  const TOP_FT = 10_000, HANDOFF_FT = 1_200;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const probe = innerHeight * 0.475;
+    const y = scrollY + probe;
+    const top = (el: Element) => el.getBoundingClientRect().top + scrollY;
+    const tops = [...marks.map((m) => top(m.el)), end ? top(end) : document.documentElement.scrollHeight];
+    const n = marks.length;
+    let i = -1;
+    while (i < n && tops[i + 1] <= y) i++;
+    const pos = i < 0 ? 0 : i >= n ? 1 : (i + (y - tops[i]) / (tops[i + 1] - tops[i])) / n;
+    tape.style.setProperty('--pos', String(pos));
+    altOut.textContent = (Math.round((TOP_FT - pos * (TOP_FT - HANDOFF_FT)) / 10) * 10).toLocaleString('en');
+    labelOut.textContent = marks[i]?.label ?? (i < 0 ? 'Top' : '');
+    marks.forEach((m, k) => m.a.setAttribute('aria-current', String(k === i)));
+    const over = noRail.some((el) => { const r = el.getBoundingClientRect(); return r.top <= probe && r.bottom > probe; });
+    tape.toggleAttribute('data-off', over || i >= n);
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  update();
 </script>
