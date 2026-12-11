@@ -1,0 +1,254 @@
+---
+// Closing scene: scrolling flies a plane down the glideslope to touchdown, right before the footer.
+---
+<section class="landing" id="approach" aria-labelledby="ld-title">
+  <div class="ld-stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="ld-copy">
+      <p class="eyebrow"><b>✈</b> / Final approach</p>
+      <h2 class="ld-title display" id="ld-title">Thanks for flying through.</h2>
+      <p class="ld-callout display" aria-hidden="true" data-callout></p>
+    </div>
+    <p class="ld-readout mono" aria-hidden="true">
+      <span>RWY 09</span><span>ALT <b data-alt>1200</b> FT</span><span>DIST <b data-dist>3.2</b> NM</span><span><b data-spd>140</b> KT</span>
+    </p>
+    <p class="sr-only">Illustration: as you scroll, a plane descends at dusk and lands on a runway beside a control tower.</p>
+  </div>
+</section>
+
+<style>
+  .landing { position: relative; height: 230vh; margin-inline: calc(50% - 50vw); }
+  .ld-stage {
+    position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #1f4766;
+    -webkit-mask-image: linear-gradient(transparent, #000 9%); mask-image: linear-gradient(transparent, #000 9%);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ld-copy, .ld-readout { position: absolute; left: max(var(--pad), calc((100vw - var(--col)) / 2 + var(--pad))); right: var(--pad); }
+  .ld-copy { top: clamp(5rem, 15vh, 9rem); color: #fff; }
+  .ld-copy .eyebrow { color: rgba(255, 255, 255, 0.7); }
+  .ld-copy .eyebrow b { color: #bfe2f5; }
+  .ld-copy .eyebrow::after { border-color: rgba(255, 255, 255, 0.25); max-width: 18rem; }
+  .ld-title { font-size: clamp(2rem, 5vw, 3.75rem); max-width: 14ch; text-shadow: 0 2px 30px rgba(20, 30, 60, 0.35); }
+  .ld-callout {
+    margin-top: 1rem; font-size: clamp(1.1rem, 2.2vw, 1.6rem); letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.85);
+    min-height: 1.2em; transition: opacity 0.25s;
+  }
+  .ld-readout {
+    bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.75rem; letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .ld-readout b { color: #fff; font-weight: 600; }
+  :global([data-motion='reduce']) .landing { height: auto; }
+  :global([data-motion='reduce']) .ld-stage { position: relative; height: 80vh; }
+</style>
+
+<script>
+  import { cloudSprite, rng } from '../lib/clouds';
+  import { flightAt, TOUCHDOWN } from '../lib/landing';
+
+  const wrap = document.querySelector<HTMLElement>('.landing')!;
+  const stage = wrap.querySelector<HTMLElement>('.ld-stage')!;
+  const canvas = stage.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const $ = (s: string) => stage.querySelector<HTMLElement>(s)!;
+  const reduced = () => document.documentElement.dataset.motion === 'reduce';
+  const STILL = 0.6; // frame shown when motion is off: short final
+
+  let W = 0, H = 0, dpr = 1, gy = 0, xTD = 0, xThr = 0, xStart = 0, glideH = 0, len = 0;
+  let back: HTMLCanvasElement, front: HTMLCanvasElement;
+  let clouds: { cv: HTMLCanvasElement; w: number; h: number; x0: number; y: number; speed: number }[] = [];
+  let visible = false, raf = 0;
+  const t0 = performance.now();
+
+  const layer = (draw: (g: CanvasRenderingContext2D) => void) => {
+    const cv = document.createElement('canvas');
+    cv.width = canvas.width; cv.height = canvas.height;
+    const g = cv.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(g);
+    return cv;
+  };
+
+  function build() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = stage.clientWidth; H = stage.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gy = H * 0.8;                          // wheel-contact line on the runway
+    xTD = W * 0.5;                         // touchdown point
+    xThr = xTD - W * 0.09;                 // runway threshold
+    xStart = -W * 0.12;
+    glideH = Math.min(H * 0.42, (xTD - xStart) * 0.3);
+    len = Math.max(90, Math.min(180, W * 0.1));
+    const horizon = gy - H * 0.07;
+    const r = rng(23);
+
+    back = layer((g) => {
+      const sky = g.createLinearGradient(0, 0, 0, horizon);
+      [[0, '#1f4766'], [0.3, '#4e7c98'], [0.58, '#9e93c0'], [0.8, '#e9b3b7'], [1, '#f6cdb9']].forEach(([o, c]) => sky.addColorStop(o as number, c as string));
+      g.fillStyle = sky; g.fillRect(0, 0, W, horizon + 2);
+      g.fillStyle = '#fff';
+      for (let i = 0; i < 60; i++) { g.globalAlpha = 0.2 + r() * 0.5; g.fillRect(r() * W, r() * horizon * 0.35, 1.2, 1.2); }
+      g.globalAlpha = 1;
+      const sun = g.createRadialGradient(W * 0.74, horizon, 0, W * 0.74, horizon, W * 0.35);
+      sun.addColorStop(0, 'rgba(255,226,200,0.85)'); sun.addColorStop(0.15, 'rgba(255,205,185,0.45)'); sun.addColorStop(1, 'rgba(255,190,180,0)');
+      g.fillStyle = sun; g.fillRect(0, 0, W, horizon + 2);
+      g.fillStyle = '#fff3e6'; g.beginPath(); g.arc(W * 0.74, horizon - H * 0.012, Math.max(10, W * 0.018), 0, 6.29); g.fill();
+    });
+
+    front = layer((g) => {
+      // low-poly ridges: faces turned toward the sun (descending to the right) are lit
+      for (const [top, lit, shade, step] of [[horizon - H * 0.11, '#a99ec7', '#8d86b6', 90], [horizon - H * 0.05, '#7d7fae', '#646a9a', 70]] as const) {
+        const pts: [number, number][] = [];
+        for (let x = -40; x < W + step; x += step * (0.6 + r() * 0.8)) pts.push([x, top + r() * (horizon - top) * 0.9]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [[x1, y1], [x2, y2]] = [pts[i], pts[i + 1]];
+          g.fillStyle = y2 > y1 ? lit : shade;
+          g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x2, horizon + 1); g.lineTo(x1, horizon + 1); g.closePath(); g.fill();
+        }
+      }
+      const ground = g.createLinearGradient(0, horizon, 0, H);
+      ground.addColorStop(0, '#565c8a'); ground.addColorStop(0.35, '#353a5c'); ground.addColorStop(1, '#0e1012');
+      g.fillStyle = ground; g.fillRect(0, horizon, W, H - horizon);
+      // control tower behind the runway, windows lit at dusk
+      const tx = W * 0.8, tb = gy - 7, th = H * 0.17;
+      g.fillStyle = '#3e4468'; g.fillRect(tx - 6, tb - th, 12, th);
+      g.fillStyle = '#4a5078'; g.beginPath(); g.moveTo(tx - 16, tb - th); g.lineTo(tx + 16, tb - th); g.lineTo(tx + 12, tb - th - 16); g.lineTo(tx - 12, tb - th - 16); g.closePath(); g.fill();
+      g.fillStyle = '#ffd9a8'; g.fillRect(tx - 11, tb - th - 13, 22, 7);
+      g.fillStyle = '#353a5c'; g.fillRect(tx - 14, tb - th - 19, 28, 4);
+      // runway: a thin slab in slight perspective
+      g.fillStyle = '#2c3048';
+      g.beginPath(); g.moveTo(xThr + 18, gy - 5); g.lineTo(W + 40, gy - 5); g.lineTo(W + 40, gy + 8); g.lineTo(xThr, gy + 8); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let x = xThr + 8; x < xThr + 30; x += 5) g.fillRect(x, gy - 2, 3, 6);                   // threshold bars
+      for (let x = xThr + 50; x < W + 40; x += 34) g.fillRect(x, gy + 1, 16, 1.2);                // centreline
+      g.fillRect(xTD - 4, gy - 2, 14, 2); g.fillRect(xTD - 4, gy + 4, 14, 2);                      // aiming point
+      g.fillStyle = '#fff3d6';
+      for (let x = xThr + 20; x < W + 40; x += 26) { g.fillRect(x, gy - 6, 1.6, 1.6); g.fillRect(x - 3, gy + 8, 1.8, 1.8); } // edge lights
+      g.fillStyle = '#5be38f';
+      for (let y = gy - 4; y < gy + 8; y += 3) g.fillRect(xThr + 2 + (gy + 8 - y) * 1.4, y, 2, 2);  // threshold greens
+    });
+
+    clouds = [];
+    const stops = ['#7b78a8', '#9d93c0', '#c9a9c9', '#f0bfc0', '#ffe1d4'];
+    for (const [count, tall, scale, yMin, yMax, speed] of [[Math.ceil(W / 380), 0, H / 1100, 0.12, 0.34, 4], [Math.ceil(W / 600), 1, H / 700, 0.42, 0.5, 2]]) {
+      for (let i = 0; i < count; i++) {
+        const s = cloudSprite((r() * 1e9) | 0, tall * (0.7 + r() * 0.5), scale * (0.8 + r() * 0.4), stops, dpr);
+        clouds.push({ ...s, x0: ((i + r() * 0.7) / count) * (W + s.w), y: tall ? horizon - H * 0.07 - s.h * 0.75 : H * (yMin + r() * (yMax - yMin)), speed });
+      }
+    }
+    render(performance.now());
+  }
+
+  const progress = () => {
+    if (reduced()) return STILL;
+    const r = wrap.getBoundingClientRect();
+    return Math.min(1, Math.max(0, -r.top / (r.height - stage.offsetHeight)));
+  };
+
+  function plane(x: number, y: number, pitch: number, alt: number, t: number) {
+    const s = len / 110;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate((-pitch * Math.PI) / 180); ctx.scale(s, s);
+    if (alt > 0.01) { // landing-light beam
+      const beam = ctx.createLinearGradient(56, -11, 230, 30);
+      beam.addColorStop(0, `rgba(255,250,235,${0.35 * Math.min(1, alt * 6)})`); beam.addColorStop(1, 'rgba(255,250,235,0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(54, -10); ctx.lineTo(230, 8); ctx.lineTo(220, 48); ctx.closePath(); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (alt < 0.45) { // gear down
+      ctx.strokeStyle = '#4b4f63'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, -2); ctx.moveTo(40, -7); ctx.lineTo(40, -2); ctx.stroke();
+      ctx.fillStyle = '#1c1e28'; ctx.beginPath(); ctx.arc(0, -2.2, 2.4, 0, 6.29); ctx.arc(40, -2.2, 2, 0, 6.29); ctx.fill();
+    }
+    ctx.fillStyle = '#1d6d9d'; // tail
+    ctx.beginPath(); ctx.moveTo(-34, -17); ctx.lineTo(-46, -17); ctx.lineTo(-57, -37); ctx.lineTo(-49, -37); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#a9a5c3'; // far wing
+    ctx.beginPath(); ctx.moveTo(-4, -12); ctx.lineTo(14, -12); ctx.lineTo(-6, -20); ctx.lineTo(-11, -20); ctx.closePath(); ctx.fill();
+    const body = ctx.createLinearGradient(0, -19, 0, -7);
+    body.addColorStop(0, '#ffffff'); body.addColorStop(1, '#c9c5db');
+    ctx.fillStyle = body; // fuselage
+    ctx.beginPath(); ctx.moveTo(-46, -17.5); ctx.lineTo(40, -18.5);
+    ctx.bezierCurveTo(50, -18.5, 56, -14.5, 56.5, -11.5); ctx.bezierCurveTo(55.5, -8.5, 50, -7, 44, -7);
+    ctx.lineTo(-34, -7); ctx.lineTo(-50, -13.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1d6d9d'; ctx.fillRect(-40, -11.2, 86, 1.2); // cheat line
+    ctx.fillStyle = '#4c5a7a';
+    for (let wx = -30; wx < 36; wx += 4.2) ctx.fillRect(wx, -15.6, 1.6, 1.9);
+    ctx.fillStyle = '#2f3b58'; ctx.beginPath(); ctx.moveTo(46, -16); ctx.lineTo(51.5, -15.2); ctx.lineTo(53, -13.2); ctx.lineTo(46.5, -13.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#b9b5cc'; // stabiliser + near wing + engine
+    ctx.beginPath(); ctx.moveTo(-40, -13.5); ctx.lineTo(-57, -15); ctx.lineTo(-59, -11.5); ctx.lineTo(-44, -11.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d7d3e6';
+    ctx.beginPath(); ctx.moveTo(-8, -10.5); ctx.lineTo(16, -10.5); ctx.lineTo(-4, -2.5); ctx.lineTo(-13, -2.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e4e1ef'; ctx.beginPath(); ctx.roundRect(1, -10, 15, 6, 3); ctx.fill();
+    ctx.fillStyle = '#8b88a6'; ctx.fillRect(15, -9.5, 1.5, 5);
+    if (Math.floor(t * 1.5) % 2) { ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(-4, -19.2, 1.3, 0, 6.29); ctx.fill(); } // beacon
+    if (Math.floor(t * 2.4) % 3 === 0) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-57, -37, 1.4, 0, 6.29); ctx.fill(); } // strobe
+    ctx.restore();
+  }
+
+  let callout = '';
+  function render(now: number) {
+    if (!W) return;
+    const t = reduced() ? 0 : (now - t0) / 1000;
+    const p = progress();
+    const f = flightAt(p);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(back, 0, 0, W, H);
+    for (const c of clouds) ctx.drawImage(c.cv, ((c.x0 + t * c.speed) % (W + c.w)) - c.w, c.y, c.w, c.h);
+    ctx.drawImage(front, 0, 0, W, H);
+
+    // approach lights with the sequenced "rabbit" strobe running toward the threshold
+    const n = 16, lead = Math.floor((t * 18) % n);
+    for (let i = 1; i <= n; i++) {
+      const on = !reduced() && n - i === lead;
+      ctx.fillStyle = on ? '#ffffff' : 'rgba(255,240,210,0.8)';
+      ctx.fillRect(xThr - i * 15, gy + 2, on ? 3 : 2, on ? 3 : 2);
+    }
+    // PAPI: two white, two red on the glidepath; more red when low
+    const whites = Math.max(0, Math.min(4, 2 + Math.round((f.alt - f.d) / 0.05)));
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i < whites ? '#ffffff' : '#ff4d4d'; ctx.fillRect(xTD - 26 + i * 7, gy + 12, 3, 2.5); }
+    // tower beacon
+    if (Math.floor(t) % 2) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(W * 0.8 - 1, gy - 7 - H * 0.17 - 23, 2, 3); }
+
+    const x = f.roll ? xTD + f.roll * W * 0.28 : xStart + (1 - f.d) * (xTD - xStart);
+    const y = gy - f.alt * glideH;
+    // ground shadow, firmer as the aircraft gets lower
+    const sh = Math.max(0, 1 - f.alt * 2.5);
+    if (sh > 0) {
+      ctx.fillStyle = `rgba(10,12,24,${0.35 * sh})`;
+      ctx.beginPath(); ctx.ellipse(x + len * 0.05, gy + 3, len * 0.45, 3, 0, 0, 6.29); ctx.fill();
+    }
+    // tyre smoke at touchdown
+    const k = (p - TOUCHDOWN) / 0.1;
+    if (k > 0 && k < 1) {
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = `rgba(235,232,240,${0.45 * (1 - k) * (1 - i / 7)})`;
+        ctx.beginPath(); ctx.arc(xTD - i * 7 * (0.4 + k), gy - 3 - i * 1.6 * k, (3 + i * 1.6) * (0.6 + k), 0, 6.29); ctx.fill();
+      }
+    }
+    plane(x, y, f.pitch, f.alt, t);
+
+    // readout + GPWS-style callouts
+    const ft = Math.round((f.alt * 1200) / 10) * 10;
+    $('[data-alt]').textContent = String(ft).padStart(4, '0');
+    $('[data-dist]').textContent = (f.d * 3.2).toFixed(1);
+    $('[data-spd]').textContent = String(Math.round(140 - f.roll * 120));
+    const next = p >= TOUCHDOWN ? (f.roll > 0.6 ? 'Taxi to gate ↓' : 'Touchdown.')
+      : ft <= 10 ? 'Ten.' : ft <= 30 ? 'Thirty.' : ft <= 50 ? 'Fifty.' : ft <= 100 ? 'One hundred.' : ft <= 500 ? 'Five hundred.' : p > 0.02 ? 'Glideslope captured.' : '';
+    if (next !== callout) $('[data-callout]').textContent = callout = next;
+  }
+
+  const loop = (now: number) => { raf = requestAnimationFrame(loop); render(now); };
+  function run() {
+    cancelAnimationFrame(raf);
+    if (visible && !document.hidden && !reduced()) raf = requestAnimationFrame(loop);
+    else render(performance.now());
+  }
+
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(stage);
+  let rt = 0;
+  new ResizeObserver(() => { clearTimeout(rt); rt = window.setTimeout(build, 120); }).observe(stage);
+  addEventListener('prefs', run);
+  document.addEventListener('visibilitychange', run);
+</script>

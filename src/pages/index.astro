@@ -11,7 +11,7 @@ import Experience from '../components/Experience.astro';
 import Certifications from '../components/Certifications.astro';
 import Testimonials from '../components/Testimonials.astro';
 import Contact from '../components/Contact.astro';
-import FinalApproach from '../components/FinalApproach.astro';
+import Landing from '../components/Landing.astro';
 import Footer from '../components/Footer.astro';
 import { loadAll } from '../lib/content';
 
@@ -51,7 +51,7 @@ const resumeHref = '/resume';
     <Testimonials items={testimonials} n={n('testimonials')} />
     <div class="band" aria-hidden="true"></div>
     <Contact site={site} n={n('contact')} />
-    <FinalApproach />
+    <Landing />
   </main>
   <Footer site={site} sections={sections} />
 </Base>
