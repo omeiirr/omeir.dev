@@ -39,8 +39,8 @@ const push = activity.github?.latestPush;
 </nav>
 
 <div class="topbar">
-  <button class="tb-btn" type="button" data-theme-cycle aria-label="Theme: system. Change theme">
-    <span class="theme-ico" aria-hidden="true"></span><span class="theme-name">System</span>
+  <button class="tb-btn" type="button" data-theme-cycle aria-label="Theme: light. Change theme">
+    <span class="theme-ico" aria-hidden="true"></span><span class="theme-name">Light</span>
   </button>
   <a class="tb-btn recruiter" href={resumeHref}>Recruiter mode</a>
   <button class="tb-btn menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu" data-menu-open>
@@ -178,10 +178,10 @@ const push = activity.github?.latestPush;
   }
 
   // theme
-  const order = ['system', 'light', 'dark'];
+  const order = ['light', 'dark', 'system'];
   const name = (t: string) => t[0].toUpperCase() + t.slice(1);
   const syncTheme = () => {
-    const pref = root.dataset.themePref ?? 'system';
+    const pref = root.dataset.themePref ?? 'light';
     const cycle = document.querySelector('[data-theme-cycle]')!;
     cycle.querySelector('.theme-name')!.textContent = name(pref);
     cycle.setAttribute('aria-label', `Theme: ${pref}. Change theme`);
@@ -194,7 +194,7 @@ const push = activity.github?.latestPush;
   };
   const setTheme = (t: string) => { store('theme', t); applyPrefs(); };
   document.querySelector('[data-theme-cycle]')!.addEventListener('click', () => {
-    setTheme(order[(order.indexOf(root.dataset.themePref ?? 'system') + 1) % order.length]);
+    setTheme(order[(order.indexOf(root.dataset.themePref ?? 'light') + 1) % order.length]);
   });
   document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet!)));
   document.querySelector('[data-fx-toggle]')!.addEventListener('click', () => {

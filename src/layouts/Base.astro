@@ -24,22 +24,22 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:type" content="website" />
     <meta property="og:image" content={new URL('/media/projects/glideslope/poster.jpg', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e1012" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafaf8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={bricolage} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/satoshi-400.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
-      // Resolve theme + motion before first paint. Components listen for the 'prefs' event.
+      // Resolve theme + motion before first paint. Light unless the visitor picked otherwise. Components listen for the 'prefs' event.
       (() => {
         const d = document.documentElement;
         const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
         const dark = matchMedia('(prefers-color-scheme: dark)');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)');
         const apply = () => {
-          const pref = get('theme') || 'system';
+          const pref = get('theme') || 'light';
           d.dataset.themePref = pref;
           d.dataset.theme = pref === 'system' ? (dark.matches ? 'dark' : 'light') : pref;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d.dataset.theme === 'dark' ? '#0e1012' : '#fafaf8');
           d.dataset.motion = get('fx') === 'off' || reduce.matches ? 'reduce' : 'full';
           window.dispatchEvent(new Event('prefs'));
         };
