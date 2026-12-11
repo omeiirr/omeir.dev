@@ -1,8 +1,7 @@
 name: Deploy
 
+# Pushes to main deploy through Cloudflare's connected build; this only covers the daily refresh.
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: '30 0 * * *' # daily, 06:00 IST: refresh the activity heatmap
   workflow_dispatch:
