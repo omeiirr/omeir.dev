@@ -1,0 +1,371 @@
+---
+import Icon from './Icon.astro';
+import type { CollectionEntry } from 'astro:content';
+interface Props { projects: CollectionEntry<'projects'>[]; n: string }
+const { projects, n } = Astro.props;
+const total = String(projects.length).padStart(2, '0');
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+---
+<section class="section work" id="work" aria-labelledby="work-title">
+  <p class="eyebrow"><b>{n}</b> / Selected work</p>
+  <div class="section-head">
+    <h2 class="title" id="work-title">Four builds, end to end.</h2>
+    <p class="hand hint">scroll, drag, or use ← →</p>
+  </div>
+
+  <div class="sc" data-showcase style={`--n:${projects.length}`}>
+    <div class="sc-stage">
+      <div class="sc-words" aria-hidden="true">
+        {projects.map((p, i) => <span class:list={['sc-word', { 'is-active': i === 0 }]}>{p.data.category}</span>)}
+      </div>
+
+      <ol class="sc-track">
+        {projects.map((p, i) => {
+          const d = p.data;
+          return (
+            <li class="sc-card" data-i={i} style={`--pa:${d.accent}`}>
+              <button class="sc-media" type="button" data-open={p.id} aria-label={`Open ${d.title} details`}>
+                {d.media.video ? (
+                  <video muted loop playsinline preload="none" poster={d.media.poster} width="1280" height="800" data-preview>
+                    <source src={`${d.media.video}.webm`} type="video/webm" />
+                    <source src={`${d.media.video}.mp4`} type="video/mp4" />
+                  </video>
+                ) : d.media.poster ? (
+                  <img src={d.media.poster} alt="" width="1280" height="800" loading="lazy" decoding="async" />
+                ) : (
+                  <span class="ph-poster"><span class="ph-title">{d.title}</span><span class="mono">{d.links.note ?? d.category}</span></span>
+                )}
+                <span class="sc-open mono"><Icon name="play" /> Open</span>
+              </button>
+              <div class="sc-info">
+                <div>
+                  <h3>{d.title}</h3>
+                  <p class="muted">{d.tagline}</p>
+                </div>
+                <div class="sc-static-meta">
+                  <span class="mono muted">{d.category} · {d.year}</span>
+                  <ul class="chips">{d.stack.slice(0, 4).map((s) => <li class="chip">{s}</li>)}</ul>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div class="sc-bar">
+        <span class="mono sc-count"><span data-cur>01</span> / {total}</span>
+        <div class="sc-progress" aria-hidden="true"><span data-progress></span></div>
+        <div class="sc-chipsets" aria-live="polite">
+          {projects.map((p, i) => (
+            <div class="sc-chipset" data-i={i} hidden={i !== 0}>
+              <span class="sr-only">{p.data.title}:</span>
+              <span class="chip">{p.data.category}</span><span class="chip">{p.data.year}</span>
+              {p.data.stack.slice(0, 2).map((s) => <span class="chip">{s}</span>)}
+            </div>
+          ))}
+        </div>
+        <div class="sc-btns">
+          <button type="button" class="sc-btn" data-prev aria-label="Previous project"><Icon name="arrow-left" /></button>
+          <button type="button" class="sc-btn" data-next aria-label="Next project"><Icon name="arrow" /></button>
+          <button type="button" class="btn sc-open-btn" data-open-active>Open</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{projects.map((p, i) => {
+  const d = p.data;
+  return (
+    <template id={`tpl-${p.id}`}>
+      <div class="m-media">
+        {d.media.video ? (
+          <video controls autoplay muted loop playsinline poster={d.media.poster} width="1280" height="800">
+            <source src={`${d.media.video}.webm`} type="video/webm" />
+            <source src={`${d.media.video}.mp4`} type="video/mp4" />
+          </video>
+        ) : d.media.poster ? <img src={d.media.poster} alt={`${d.title} screenshot`} width="1280" height="800" />
+          : <span class="ph-poster" style={`--pa:${d.accent}`}><span class="ph-title">{d.title}</span></span>}
+      </div>
+      <div class="m-body">
+        <p class="mono muted">{pad(i)} · {d.category} · {d.year}</p>
+        <h2 class="m-title display" id="modal-title">{d.title}</h2>
+        <p class="m-tag">{d.tagline}</p>
+        <p class="muted">{d.summary}</p>
+        {d.learned.length > 0 && (
+          <div>
+            <p class="mono muted m-h">What I learned</p>
+            <ul class="m-learned">{d.learned.map((l) => <li>{l}</li>)}</ul>
+          </div>
+        )}
+        <ul class="chips">{d.stack.map((s) => <li class="chip">{s}</li>)}</ul>
+        <div class="m-links">
+          {d.links.live && <a class="btn" href={d.links.live} target="_blank" rel="noopener">Open live <Icon name="external" /></a>}
+          {d.links.repo && <a class="btn ghost" href={d.links.repo} target="_blank" rel="noopener">Source <Icon name="github" /></a>}
+          {d.links.note && <span class="chip">{d.links.note}</span>}
+        </div>
+      </div>
+    </template>
+  );
+})}
+
+<dialog class="modal" id="work-modal" aria-labelledby="modal-title">
+  <button type="button" class="m-close tb" data-modal-close>Close</button>
+  <div class="m-content"></div>
+</dialog>
+
+<style>
+  .hint { display: none; }
+  .sc-track { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  .sc-card { display: grid; gap: 1rem; align-content: start; }
+  .sc-media {
+    position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 14px;
+    background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
+  }
+  .sc-media video, .sc-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out); }
+  .sc-media:hover video, .sc-media:hover img { transform: scale(1.02); }
+  .sc-open {
+    position: absolute; right: 0.75rem; bottom: 0.75rem; display: inline-flex; gap: 0.35rem; align-items: center;
+    padding: 0.4rem 0.65rem; border-radius: 999px; background: rgba(17, 18, 20, 0.75); color: #fff; backdrop-filter: blur(6px);
+    opacity: 0; translate: 0 4px; transition: opacity 0.25s, translate 0.25s var(--ease-out);
+  }
+  .sc-open :global(svg) { width: 0.75rem; }
+  .sc-media:hover .sc-open, .sc-media:focus-visible .sc-open { opacity: 1; translate: 0 0; }
+  .ph-poster {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.75rem;
+    background:
+      repeating-linear-gradient(315deg, color-mix(in srgb, var(--pa) 14%, transparent) 0 1px, transparent 1px 12px),
+      color-mix(in srgb, var(--pa) 8%, var(--paper));
+    color: var(--ink-2);
+  }
+  .ph-title { font: 700 clamp(3rem, 8vw, 6rem)/1 var(--f-display); letter-spacing: -0.06em; color: var(--pa); }
+  .sc-info { display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap; }
+  .sc-info h3 { font: 600 1.5rem/1.1 var(--f-display); letter-spacing: -0.03em; }
+  .sc-static-meta { display: grid; gap: 0.5rem; justify-items: start; width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .sc-words, .sc-bar { display: none; }
+  @media (max-width: 899px) { .sc-track { grid-template-columns: 1fr; } }
+
+  /* live: pinned horizontal showcase */
+  .sc.is-live { height: calc((var(--n) - 1) * 75vh + 100vh); margin-inline: calc(50% - 50vw); }
+  .is-live .sc-stage {
+    position: sticky; top: 0; height: 100vh; overflow: hidden;
+    display: grid; grid-template-rows: 1fr auto; grid-template-columns: minmax(0, 1fr); --cw: min(60vw, calc((100vh - 15rem) * 1.6), 940px); --gap: 3vw;
+  }
+  .is-live .sc-words { display: grid; place-items: center; position: absolute; inset: 0 0 5rem; pointer-events: none; }
+  .sc-word {
+    grid-area: 1 / 1; font: 800 clamp(6rem, 17vw, 17rem)/1 var(--f-display); letter-spacing: -0.06em; text-transform: uppercase; white-space: nowrap;
+    color: transparent; -webkit-text-stroke: 1.5px var(--ink); opacity: 0; transition: opacity 0.6s, translate 0.8s var(--ease-out); translate: 0 1rem;
+  }
+  .sc-word.is-active { opacity: 0.09; translate: 0 0; }
+  .is-live .sc-track {
+    display: flex; gap: var(--gap); align-self: center; padding-left: calc(50vw - var(--cw) / 2);
+    will-change: transform; cursor: grab; user-select: none; touch-action: pan-y;
+  }
+  .is-live .sc-track.dragging { cursor: grabbing; }
+  .is-live .sc-card {
+    flex: none; width: var(--cw); scale: var(--s, 1); opacity: var(--o, 1); transform-origin: center 40%;
+  }
+  .is-live .sc-static-meta { display: none; }
+  .is-live .sc-media video, .is-live .sc-media img { pointer-events: none; }
+  .is-live .sc-bar {
+    display: grid; grid-template-columns: auto 1fr auto auto; gap: 1.5rem; align-items: center;
+    width: min(var(--col), 100vw); margin: 0 auto; padding: 1.25rem var(--pad) 1.75rem; border-top: 1px dashed var(--line);
+  }
+  .sc-progress { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .sc-progress span { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; scale: var(--p, 0) 1; }
+  .sc-chipset { display: flex; gap: 0.35rem; }
+  .sc-btns { display: flex; gap: 0.4rem; }
+  .sc-btn { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s, opacity 0.2s; }
+  .sc-btn:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+  .sc-btn:disabled { opacity: 0.35; cursor: default; }
+  .sc-btn :global(svg) { width: 1rem; }
+  .sc-open-btn { padding-block: 0.65rem; }
+  .work:has(.is-live) .hint { display: block; }
+  @media (max-width: 1100px) { .is-live .sc-chipsets { display: none; } .is-live .sc-bar { grid-template-columns: auto 1fr auto; } }
+
+  /* modal */
+  .modal {
+    width: min(1040px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0;
+    border: 0; border-radius: 18px; overflow: auto; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5);
+  }
+  .modal[open] { animation: modal-in 0.4s var(--ease-out); }
+  .modal::backdrop { background: rgba(8, 9, 10, 0.6); backdrop-filter: blur(4px); }
+  @keyframes modal-in { from { opacity: 0; translate: 0 1.5rem; scale: 0.98; } }
+  .m-close {
+    position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; padding: 0.45rem 0.8rem; border-radius: 999px;
+    font: 500 0.75rem/1 var(--f-mono); background: rgba(17, 18, 20, 0.75); color: #fff;
+  }
+  .modal :global(.m-media) { position: relative; aspect-ratio: 16 / 10; background: #000; }
+  .modal :global(.m-media video), .modal :global(.m-media img) { width: 100%; height: 100%; object-fit: contain; }
+  .modal :global(.m-body) { display: grid; gap: 1rem; padding: clamp(1.25rem, 4vw, 2.5rem); }
+  .modal :global(.m-title) { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+  .modal :global(.m-tag) { font-size: 1.25rem; }
+  .modal :global(.m-h) { margin-bottom: 0.5rem; }
+  .modal :global(.m-learned) { display: grid; gap: 0.5rem; }
+  .modal :global(.m-learned li) { padding-left: 1.25rem; position: relative; }
+  .modal :global(.m-learned li)::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 0.6rem; height: 2px; background: var(--accent); }
+  .modal :global(.m-links) { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+  .modal :global(.chips) { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .modal :global(.ph-poster) { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--pa) 10%, var(--paper)); }
+  .modal :global(.ph-title) { font: 700 clamp(3rem, 8vw, 6rem)/1 var(--f-display); letter-spacing: -0.06em; color: var(--pa); }
+</style>
+
+<script>
+  const sc = document.querySelector<HTMLElement>('[data-showcase]')!;
+  const track = sc.querySelector<HTMLElement>('.sc-track')!;
+  const cards = [...sc.querySelectorAll<HTMLElement>('.sc-card')];
+  const words = [...sc.querySelectorAll<HTMLElement>('.sc-word')];
+  const chipsets = [...sc.querySelectorAll<HTMLElement>('.sc-chipset')];
+  const videos = [...sc.querySelectorAll<HTMLVideoElement>('video[data-preview]')];
+  const cur = sc.querySelector<HTMLElement>('[data-cur]')!;
+  const prog = sc.querySelector<HTMLElement>('[data-progress]')!;
+  const prevBtn = sc.querySelector<HTMLButtonElement>('[data-prev]')!;
+  const nextBtn = sc.querySelector<HTMLButtonElement>('[data-next]')!;
+  const N = cards.length;
+  const wide = matchMedia('(min-width: 900px)');
+  const reduced = () => document.documentElement.dataset.motion === 'reduce';
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+  let live = false, pos = 0, active = 0, raf = 0;
+  const inView = new Set<HTMLVideoElement>();
+
+  // Page scroll is the single source of truth; every input converts into a scroll position.
+  const range = () => sc.offsetHeight - innerHeight;
+  const progress = () => clamp(-sc.getBoundingClientRect().top / range(), 0, 1);
+  const scrollFor = (i: number) => sc.getBoundingClientRect().top + scrollY + (i / (N - 1)) * range();
+  const posFrom = (p: number) => {
+    const x = p * (N - 1), i = Math.floor(x), f = clamp((x - i - 0.2) / 0.6, 0, 1); // dwell on each card
+    return Math.min(N - 1, i + f * f * (3 - 2 * f));
+  };
+  const go = (i: number) => window.scrollTo({ top: scrollFor(clamp(i, 0, N - 1)), behavior: reduced() ? 'auto' : 'smooth' });
+
+  function syncVideos() {
+    for (const v of videos) {
+      const i = Number(v.closest<HTMLElement>('.sc-card')!.dataset.i);
+      const want = !reduced() && inView.has(v) && (!live || i === active);
+      if (want && v.paused) v.play().catch(() => {});
+      else if (!want && !v.paused) v.pause();
+    }
+  }
+
+  function setActive(i: number) {
+    if (i === active) return;
+    active = i;
+    cur.textContent = String(i + 1).padStart(2, '0');
+    words.forEach((w, k) => w.classList.toggle('is-active', k === i));
+    chipsets.forEach((c, k) => (c.hidden = k !== i));
+    syncVideos();
+  }
+
+  function render() {
+    raf = 0;
+    if (!live) return;
+    pos = posFrom(progress());
+    const cw = cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
+    track.style.transform = `translate3d(${-pos * cw}px,0,0)`;
+    cards.forEach((c, i) => {
+      const d = Math.min(1, Math.abs(i - pos));
+      c.style.setProperty('--s', String(1 - d * 0.1));
+      c.style.setProperty('--o', String(1 - d * 0.55));
+    });
+    prog.style.setProperty('--p', String(N > 1 ? pos / (N - 1) : 1));
+    prevBtn.disabled = pos < 0.05;
+    nextBtn.disabled = pos > N - 1.05;
+    setActive(Math.round(pos));
+  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
+
+  function setLive() {
+    const want = wide.matches && !reduced() && N > 1;
+    if (want !== live) {
+      live = want;
+      sc.classList.toggle('is-live', live);
+      if (!live) {
+        track.style.transform = '';
+        cards.forEach((c) => { c.style.removeProperty('--s'); c.style.removeProperty('--o'); });
+      }
+    }
+    render();
+    syncVideos();
+  }
+
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  wide.addEventListener('change', setLive);
+  addEventListener('prefs', setLive);
+
+  prevBtn.addEventListener('click', () => go(active - 1));
+  nextBtn.addEventListener('click', () => go(active + 1));
+  // Tabbing to an off-screen card brings it to the centre
+  track.addEventListener('focusin', (e) => {
+    const c = (e.target as HTMLElement).closest<HTMLElement>('.sc-card');
+    if (live && c && Number(c.dataset.i) !== active) go(Number(c.dataset.i));
+  });
+  // ←/→ only while the stage is pinned (they never scroll the page anyway)
+  addEventListener('keydown', (e) => {
+    if (!live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey) return;
+    const t = e.target as HTMLElement;
+    if (t.closest('input, textarea, select, [role="tablist"], .heat, canvas, dialog')) return;
+    const p = progress();
+    if (p <= 0 || p >= 1) return;
+    e.preventDefault();
+    go(active + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+  // trackpad horizontal swipes
+  track.addEventListener('wheel', (e) => {
+    if (!live || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    window.scrollBy(0, e.deltaX * (range() / (N - 1)) / cards[0].offsetWidth);
+  }, { passive: false });
+  // pointer drag
+  let drag: { x: number; y0: number; moved: boolean } | null = null;
+  track.addEventListener('pointerdown', (e) => {
+    if (!live || e.button !== 0 || e.pointerType === 'touch') return;
+    drag = { x: e.clientX, y0: scrollY, moved: false };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; track.classList.add('dragging'); track.setPointerCapture?.(e.pointerId); }
+    if (drag.moved) window.scrollTo({ top: drag.y0 - dx * (range() / (N - 1)) / cards[0].offsetWidth, behavior: 'instant' as ScrollBehavior });
+  });
+  addEventListener('pointerup', () => {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    track.classList.remove('dragging');
+    if (moved) {
+      go(Math.round(pos));
+      track.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
+    }
+  });
+
+  // only decode videos that are on screen
+  const vio = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? inView.add(e.target as HTMLVideoElement) : inView.delete(e.target as HTMLVideoElement)));
+    syncVideos();
+  }, { threshold: 0.4 });
+  videos.forEach((v) => vio.observe(v));
+  document.addEventListener('visibilitychange', () => (document.hidden ? videos.forEach((v) => v.pause()) : syncVideos()));
+
+  setLive();
+
+  // modal
+  const modal = document.getElementById('work-modal') as HTMLDialogElement;
+  const content = modal.querySelector<HTMLElement>('.m-content')!;
+  const open = (id: string) => {
+    const tpl = document.getElementById(`tpl-${id}`) as HTMLTemplateElement | null;
+    if (!tpl) return;
+    content.replaceChildren(tpl.content.cloneNode(true));
+    modal.showModal();
+    videos.forEach((v) => v.pause());
+  };
+  sc.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open!)));
+  sc.querySelector('[data-open-active]')!.addEventListener('click', () => cards[active].querySelector<HTMLElement>('[data-open]')!.click());
+  modal.querySelector('[data-modal-close]')!.addEventListener('click', () => modal.close());
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+  modal.addEventListener('close', () => { content.replaceChildren(); syncVideos(); });
+  // other sections (the shelf) can open a project too
+  addEventListener('open-project', (e) => open((e as CustomEvent<string>).detail));
+</script>

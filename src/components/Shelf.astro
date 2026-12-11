@@ -1,0 +1,118 @@
+---
+import Icon from './Icon.astro';
+import type { CollectionEntry } from 'astro:content';
+interface Props { projects: CollectionEntry<'projects'>[]; n: string }
+const { projects, n } = Astro.props;
+const groups = [
+  { label: 'Featured', items: projects.filter((p) => p.data.featured) },
+  { label: 'More builds', items: projects.filter((p) => !p.data.featured) },
+].filter((g) => g.items.length);
+let k = 0;
+---
+<section class="section" id="shelf" aria-labelledby="shelf-title">
+  <p class="eyebrow"><b>{n}</b> / The whole shelf</p>
+  <div class="section-head">
+    <h2 class="title" id="shelf-title">All the builds.</h2>
+    <p class="hand">hover a row for a peek</p>
+  </div>
+
+  {groups.map((g) => (
+    <div class="group">
+      <p class="mono muted g-label">{g.label} <span>({g.items.length})</span></p>
+      <ul class="rows">
+        {g.items.map((p) => {
+          const d = p.data;
+          const href = d.links.live ?? d.links.repo;
+          const i = k++;
+          const Row = href ? 'a' : 'div';
+          return (
+            <li class="pop">
+              <Row class="row" href={href} target={href ? '_blank' : undefined} rel={href ? 'noopener' : undefined}
+                data-peek={d.media.poster ?? ''} data-name={d.title} data-year={d.year} data-tilt={i % 2 ? 2 : -2} style={`--pa:${d.accent}`}>
+                <span class="mono muted num">{String(i + 1).padStart(2, '0')}</span>
+                <span class="what"><strong>{d.title}</strong><span class="muted">{d.tagline}</span></span>
+                <span class="stack mono muted">{d.stack.slice(0, 3).join(' · ')}</span>
+                <span class="end mono muted">{d.links.note && !href ? d.links.note : d.year} {href && <Icon name="external" />}</span>
+              </Row>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ))}
+</section>
+
+<div class="peek" aria-hidden="true">
+  <div class="peek-img"><img alt="" width="280" height="175" /></div>
+  <p><span class="hand peek-name"></span> <span class="mono muted peek-year"></span></p>
+</div>
+
+<style>
+  .group + .group { margin-top: 2.5rem; }
+  .g-label { margin-bottom: 0.5rem; }
+  .rows { border-top: 1px dashed var(--line); }
+  .rows li { border-bottom: 1px dashed var(--line); }
+  .row {
+    display: grid; grid-template-columns: 2.5rem 1fr minmax(0, 15rem) minmax(5.5rem, auto); gap: 1rem; align-items: baseline;
+    padding: 1.1rem 0.5rem; text-decoration: none; transition: background-color 0.25s, padding 0.3s var(--ease-out);
+  }
+  .what { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; }
+  .what strong { font: 600 1.375rem/1.1 var(--f-display); letter-spacing: -0.03em; transition: color 0.2s; }
+  .what .muted { font-size: 0.9375rem; }
+  .stack { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .end { white-space: nowrap; display: inline-flex; gap: 0.35rem; justify-content: end; align-items: center; font-size: 0.75rem; }
+  .end :global(svg) { width: 0.9rem; }
+  a.row:hover, a.row:focus-visible { background: color-mix(in srgb, var(--accent) 7%, transparent); padding-left: 0.9rem; }
+  a.row:hover strong, a.row:focus-visible strong { color: var(--accent-text); }
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 2rem 1fr auto; }
+    .stack { display: none; }
+  }
+
+  .peek {
+    position: fixed; left: 0; top: 0; z-index: 45; width: 280px; pointer-events: none;
+    opacity: 0; scale: 0.92; transition: opacity 0.2s, scale 0.3s var(--ease-out);
+  }
+  .peek.on { opacity: 1; scale: 1; }
+  .peek-img { aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: var(--surface); box-shadow: 0 18px 40px -16px rgba(0,0,0,.45), inset 0 0 0 1px var(--line); }
+  .peek-img img { width: 100%; height: 100%; object-fit: cover; }
+  .peek-img.empty { background: repeating-linear-gradient(315deg, color-mix(in srgb, var(--pa, var(--accent)) 25%, transparent) 0 1px, transparent 1px 10px), var(--surface); }
+  .peek-img.empty img { display: none; }
+  .peek p { margin-top: 0.4rem; display: flex; gap: 0.5rem; align-items: baseline; }
+</style>
+
+<script>
+  import { popIn } from '../lib/motion';
+  popIn('#shelf .pop');
+
+  const peek = document.querySelector<HTMLElement>('.peek')!;
+  const box = peek.querySelector<HTMLElement>('.peek-img')!;
+  const img = box.querySelector('img')!;
+  const fine = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 900px)');
+  let x = 0, y = 0, tx = 0, ty = 0, tilt = 0, raf = 0, on = false;
+
+  const loop = () => {
+    x += (tx - x) * 0.18; y += (ty - y) * 0.18;
+    peek.style.transform = `translate3d(${x + 24}px, ${y - 110}px, 0) rotate(${tilt}deg)`;
+    raf = on || Math.abs(tx - x) > 0.5 ? requestAnimationFrame(loop) : 0;
+  };
+  document.querySelectorAll<HTMLElement>('#shelf [data-peek]').forEach((row) => {
+    row.addEventListener('pointerenter', (e) => {
+      if (!fine.matches) return;
+      const src = row.dataset.peek!;
+      box.classList.toggle('empty', !src);
+      if (src) img.src = src;
+      box.style.setProperty('--pa', row.style.getPropertyValue('--pa'));
+      peek.querySelector('.peek-name')!.textContent = row.dataset.name!;
+      peek.querySelector('.peek-year')!.textContent = row.dataset.year!;
+      tilt = Number(row.dataset.tilt);
+      if (!on) { x = tx = e.clientX; y = ty = e.clientY; }
+      on = true;
+      peek.classList.add('on');
+      if (!raf) raf = requestAnimationFrame(loop);
+    });
+    row.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; });
+    row.addEventListener('pointerleave', () => { on = false; peek.classList.remove('on'); });
+  });
+  addEventListener('scroll', () => { if (on) { on = false; peek.classList.remove('on'); } }, { passive: true });
+</script>
