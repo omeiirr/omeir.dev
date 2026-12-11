@@ -4,11 +4,17 @@ import type { CollectionEntry } from 'astro:content';
 interface Props { c: CollectionEntry<'certifications'>['data'] }
 const { c } = Astro.props;
 const fmt = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Issuer marks keyed by `issuer`; anyone else gets a text seal.
+const LOGOS: Record<string, string> = {
+  Microsoft: '<svg viewBox="0 0 23 23"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>',
+  Databricks: '<svg viewBox="0 0 256 276"><polygon fill="#ee3d2c" points="242.3 113.6 128.1 177.9 5.9 109.2 0 112.4 0 162.3 128.1 234.1 242.3 170.1 242.3 196.5 128.1 260.7 5.9 192.1 0 195.3 0 203.8 128.1 275.6 256 203.8 256 153.9 250.1 150.8 128.1 219.2 13.7 155.2 13.7 128.8 128.1 192.8 256 121 256 71.8 249.6 68.2 128.1 136.3 19.6 75.7 128.1 14.9 217.3 65 225.1 60.6 225.1 54.5 128.1 0 0 71.8 0 79.7 128.1 151.5 242.3 87.2"/></svg>',
+};
+const logo = LOGOS[c.issuer];
 ---
 <article class="badge">
-  <div class="seal" aria-hidden="true">{(c.code ?? c.issuer).slice(0, 6)}</div>
+  <div class:list={['seal', { logo }]} aria-hidden="true">{logo ? <Fragment set:html={logo} /> : c.issuer.slice(0, 6)}</div>
   <div>
-    <p class="mono muted">{c.issuer} · {fmt.format(c.date)}</p>
+    <p class="mono muted">{[c.issuer, c.code, fmt.format(c.date).replace(' ', ' ')].filter(Boolean).join(' · ')}</p>
     <h3>{c.name}</h3>
     {c.url
       ? <a class="arrow-link mono" href={c.url} target="_blank" rel="noopener">Verify credential <Icon name="external" /></a>
@@ -26,6 +32,8 @@ const fmt = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', tim
     flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
     font: 600 0.6875rem/1 var(--f-mono); color: var(--accent-text); border: 1.5px dashed var(--accent);
   }
+  .seal.logo { background: #fff; border: 1px solid var(--line); }
+  .seal :global(svg) { width: 1.6rem; height: 1.6rem; }
   h3 { font: 600 1.15rem/1.25 var(--f-display); letter-spacing: -0.02em; margin: 0.3rem 0 0.6rem; }
   .arrow-link { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.75rem; }
   .arrow-link :global(svg) { width: 0.8rem; }
