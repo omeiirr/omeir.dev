@@ -8,7 +8,7 @@ const { jobs, n } = Astro.props;
   <h2 class="title" id="exp-title">Where I've worked.</h2>
   <ol class="timeline">
     {jobs.map(({ data: j }) => (
-      <li class="job pop">
+      <li class:list={['job pop', { now: j.to === 'Present' }]}>
         <div class="when mono muted">{j.from} — {j.to}<br />{j.location}</div>
         <div class="body">
           <h3>{j.role} <span class="at">at {j.url ? <a class="arrow-link" href={j.url} target="_blank" rel="noopener">{j.org}</a> : j.org}</span></h3>
@@ -22,7 +22,12 @@ const { jobs, n } = Astro.props;
 
 <style>
   .timeline { margin-top: 2.25rem; position: relative; }
-  .job { display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; padding: 1.5rem 0; border-top: 1px dashed var(--line); }
+  .job { --dot: 0.81rem; /* centre of the h3's first line */ position: relative; display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; padding: 1.5rem 0 1.5rem 2rem; }
+  /* dotted rail from this role's dot down to the next one */
+  .job::before { content: ''; position: absolute; left: 5px; width: 1px; top: calc(1.5rem + var(--dot)); bottom: calc(-1.5rem - var(--dot)); background: repeating-linear-gradient(var(--ink-2) 0 2px, transparent 2px 6px); opacity: 0.6; }
+  .job:last-child::before { display: none; }
+  .job::after { content: ''; position: absolute; left: 0; top: calc(1.5rem + var(--dot) - 5.5px); width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ink-2); background: var(--paper); }
+  .job.now::after { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
   .when { font-size: 0.75rem; line-height: 1.7; }
   h3 { font: 600 1.35rem/1.2 var(--f-display); letter-spacing: -0.025em; }
   .at { color: var(--ink-2); font-weight: 500; }
@@ -30,7 +35,6 @@ const { jobs, n } = Astro.props;
   .points li { position: relative; padding-left: 1.1rem; }
   .points li::before { content: ''; position: absolute; left: 0; top: 0.75em; width: 0.5rem; height: 1px; background: var(--ink-2); }
   .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.85rem; }
-  .job:first-child .when::before { content: '● '; color: var(--accent); }
   @media (max-width: 640px) { .job { grid-template-columns: 1fr; gap: 0.5rem; } }
 </style>
 
