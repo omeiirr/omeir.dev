@@ -1,0 +1,33 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { SKILL_ICONS } from '../lib/skill-icons';
+interface Props { skills: CollectionEntry<'site'>['data']['skills']; n: string }
+const { skills, n } = Astro.props;
+---
+<section class="section" id="skills" aria-labelledby="skills-title">
+  <p class="eyebrow"><b>{n}</b> / Skills</p>
+  <h2 class="title" id="skills-title">Toolkit.</h2>
+  <dl class="groups">
+    {Object.entries(skills).map(([group, items]) => (
+      <div class="group pop">
+        <dt class="mono muted">{group}</dt>
+        <dd><ul class="chips">{items.map((s) => <li class="chip">{SKILL_ICONS[s] && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SKILL_ICONS[s]} /></svg>}{s}</li>)}</ul></dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .groups { margin-top: 2.25rem; }
+  .group { display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; align-items: baseline; padding: 1rem 0; border-top: 1px dashed var(--line); }
+  .group:last-child { border-bottom: 1px dashed var(--line); }
+  dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip svg { flex: none; width: 0.95rem; height: 0.95rem; fill: currentColor; }
+  @media (max-width: 640px) { .group { grid-template-columns: 1fr; gap: 0.6rem; } }
+</style>
+
+<script>
+  import { popIn } from '../lib/motion';
+  popIn('#skills .pop');
+</script>

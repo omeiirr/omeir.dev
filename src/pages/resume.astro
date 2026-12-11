@@ -61,7 +61,7 @@ const certs = certifications;
 
     <section>
       <h2>Skills</h2>
-      <p>{site.skills.join(' · ')}</p>
+      {Object.entries(site.skills).map(([group, items]) => <p><b>{group}:</b> {items.join(' · ')}</p>)}
     </section>
   </main>
 </Base>

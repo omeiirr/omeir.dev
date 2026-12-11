@@ -24,7 +24,14 @@ bio:
 
 # Used on /resume
 summary: Data engineer at Shell (Databricks, PySpark, SQL, RAG). I build and ship full products on the side, from in-browser speech models to SaaS billing.
-skills: [Python, PySpark, SQL, Databricks, TypeScript, Svelte, React, Next.js, React Native, Go, Postgres, LLM tooling]
+
+# Skills section and /resume: one row per group, shown in this order
+skills:
+  Data: [Python, PySpark, SQL, Databricks, Power BI]
+  AI / ML: [RAG, LLM APIs, ONNX Runtime Web, transformers.js]
+  Frontend: [TypeScript, React, Next.js, Svelte, React Native, Tailwind CSS]
+  Backend: [Go, Node.js, Postgres, Prisma, Supabase]
+  Tools: [Vite, Vitest, Playwright, Cloudflare, Power Platform]
 
 # Departure board above Contact: value flips in letter by letter, tag sits on the right
 board:
