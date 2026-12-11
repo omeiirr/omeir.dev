@@ -1,0 +1,24 @@
+{
+  "name": "omeir-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "activity": "node scripts/fetch-activity.mjs",
+    "deploy": "astro build && wrangler deploy",
+    "test": "node --test src/lib/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "astro": "^7.5.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

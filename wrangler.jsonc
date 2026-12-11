@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "omeir-dev",
+  "compatibility_date": "2026-12-01",
+  // Static assets only for v1; add "main" for /api/* Worker routes in phase 2.
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
