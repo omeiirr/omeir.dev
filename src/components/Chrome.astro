@@ -1,0 +1,223 @@
+---
+import Icon from './Icon.astro';
+import activity from '../data/activity.json';
+
+interface Props {
+  sections: { id: string; label: string }[];
+  socials: { label: string; url: string; icon: 'github' | 'linkedin' | 'x' | 'blog' | 'mail' }[];
+  resumeHref: string;
+}
+const { sections, socials, resumeHref } = Astro.props;
+const push = activity.github?.latestPush;
+---
+{push && (
+  <div class="pill-wrap">
+    <a class="pill" href={push.url} aria-describedby="pill-pop" data-ago={push.at}>
+      <span class="live" aria-hidden="true"></span>
+      <span class="ago">recently</span>
+      <span class="sr-only">: latest GitHub push</span>
+    </a>
+    <div class="pop-card" id="pill-pop" role="tooltip">
+      <span class="mono muted">Latest push</span>
+      <p>Pushed to <strong>{push.repo ?? 'a private repo'}</strong> · <span class="ago">recently</span></p>
+      <span class="mono see">See on GitHub <Icon name="arrow" /></span>
+    </div>
+  </div>
+)}
+
+<nav class="ticks" aria-label="Sections">
+  <ol>
+    {sections.map((s) => (
+      <li>
+        <a href={`#${s.id}`} data-tick={s.id}>
+          <span class="tick" aria-hidden="true"></span>
+          <span class="tick-label">{s.label}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<div class="topbar">
+  <button class="tb-btn" type="button" data-theme-cycle aria-label="Theme: system. Change theme">
+    <span class="theme-ico" aria-hidden="true"></span><span class="theme-name">System</span>
+  </button>
+  <a class="tb-btn recruiter" href={resumeHref}>Recruiter mode</a>
+  <button class="tb-btn menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu" data-menu-open>
+    <span aria-hidden="true">=</span><span class="sr-only">Open menu</span>
+  </button>
+</div>
+
+<dialog id="menu" class="drawer" aria-label="Menu">
+  <div class="drawer-head">
+    <span class="mono muted">Index</span>
+    <button class="tb-btn" type="button" data-menu-close>Close</button>
+  </div>
+  <ol class="drawer-index">
+    {sections.map((s, i) => (
+      <li><a href={`#${s.id}`} data-menu-link><span class="mono muted">{String(i + 1).padStart(2, '0')}</span>{s.label}</a></li>
+    ))}
+  </ol>
+  <div class="drawer-group">
+    <span class="mono muted">Theme</span>
+    <div class="seg" role="radiogroup" aria-label="Theme">
+      {['light', 'dark', 'system'].map((t) => (
+        <button type="button" role="radio" data-theme-set={t} aria-checked="false">{t[0].toUpperCase() + t.slice(1)}</button>
+      ))}
+    </div>
+  </div>
+  <div class="drawer-group">
+    <span class="mono muted">Effects</span>
+    <button type="button" class="switch" role="switch" aria-checked="true" data-fx-toggle>
+      <span class="knob" aria-hidden="true"></span><span class="fx-label">Motion on</span>
+    </button>
+  </div>
+  <div class="drawer-group">
+    <a class="btn" href={resumeHref}>Résumé / Recruiter mode <Icon name="arrow" /></a>
+  </div>
+  <ul class="drawer-socials">
+    {socials.map((s) => <li><a class="icon-link" href={s.url} rel="me noopener" target="_blank"><Icon name={s.icon} label={s.label} /></a></li>)}
+  </ul>
+</dialog>
+
+<style>
+  /* top-left activity pill */
+  .pill-wrap { position: fixed; top: 1rem; left: 1rem; z-index: 40; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.7rem;
+    font: 500 0.75rem/1 var(--f-mono); text-decoration: none; color: var(--ink);
+    background: color-mix(in srgb, var(--paper) 85%, transparent); backdrop-filter: blur(8px);
+    border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 25%, transparent); }
+  .pop-card {
+    position: absolute; top: calc(100% + 0.5rem); left: 0; width: 15rem; padding: 0.85rem 1rem;
+    background: var(--paper); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px -12px rgba(0,0,0,.25);
+    font-size: 0.875rem; line-height: 1.4;
+    opacity: 0; translate: 0 -4px; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease-out);
+  }
+  .pop-card p { margin: 0.35rem 0 0.6rem; }
+  .see { display: inline-flex; gap: 0.3rem; align-items: center; color: var(--accent-text); }
+  .see :global(svg) { width: 0.9rem; }
+  .pill-wrap:hover .pop-card, .pill-wrap:focus-within .pop-card { opacity: 1; translate: 0 0; }
+
+  /* middle-left section ticks */
+  .ticks { position: fixed; left: 1.25rem; top: 50%; translate: 0 -50%; z-index: 30; }
+  .ticks ol { display: grid; gap: 0.55rem; }
+  .ticks a { display: flex; align-items: center; gap: 0.6rem; padding: 0.2rem 0; text-decoration: none; }
+  .tick { width: 12px; height: 2px; border-radius: 2px; background: var(--ink-2); opacity: 0.5; transition: width 0.3s var(--ease-out), background-color 0.3s, opacity 0.3s; }
+  .tick-label {
+    font: 500 0.6875rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--ink); color: var(--paper);
+    opacity: 0; translate: -4px 0; transition: opacity 0.2s, translate 0.2s var(--ease-out); pointer-events: none;
+  }
+  .ticks a:hover .tick-label, .ticks a:focus-visible .tick-label { opacity: 1; translate: 0 0; }
+  .ticks a[aria-current='true'] .tick { width: 26px; background: var(--accent); opacity: 1; }
+  @media (max-width: 1279px) { .ticks { display: none; } }
+
+  /* top-right utility bar */
+  .topbar { position: fixed; top: 1rem; right: 1rem; z-index: 40; display: flex; gap: 0.4rem; }
+  .tb-btn {
+    display: inline-flex; align-items: center; gap: 0.4rem; height: 2.1rem; padding: 0 0.8rem;
+    font: 500 0.75rem/1 var(--f-mono); text-decoration: none; color: var(--ink);
+    background: color-mix(in srgb, var(--paper) 85%, transparent); backdrop-filter: blur(8px);
+    border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s;
+  }
+  .tb-btn:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+  .menu-btn { width: 2.1rem; justify-content: center; padding: 0; font-size: 1rem; }
+  .theme-ico { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+  :global([data-theme-pref='light']) .theme-ico { background: transparent; }
+  :global([data-theme-pref='dark']) .theme-ico { background: currentColor; }
+  @media (max-width: 640px) {
+    .theme-name, .recruiter { display: none; }
+    .tb-btn[data-theme-cycle] { width: 2.1rem; padding: 0; justify-content: center; }
+  }
+
+  /* drawer */
+  .drawer {
+    margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(24rem, 100vw);
+    padding: 1.25rem 1.5rem; border: 0; border-left: 1px dashed var(--line);
+    background: var(--paper); color: var(--ink);
+  }
+  .drawer[open] { display: flex; flex-direction: column; gap: 1.75rem; animation: slide-in 0.35s var(--ease-out); }
+  .drawer::backdrop { background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(2px); }
+  @keyframes slide-in { from { translate: 100% 0; } }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; }
+  .drawer-index { display: grid; }
+  .drawer-index a {
+    display: flex; gap: 1rem; align-items: baseline; padding: 0.55rem 0; border-bottom: 1px dashed var(--line);
+    font: 600 1.5rem/1.1 var(--f-display); letter-spacing: -0.03em; text-decoration: none; transition: color 0.2s, padding 0.2s var(--ease-out);
+  }
+  .drawer-index a:hover { color: var(--accent-text); padding-left: 0.35rem; }
+  .drawer-group { display: grid; gap: 0.6rem; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); width: max-content; }
+  .seg button { padding: 0.4rem 0.8rem; border-radius: 999px; font-size: 0.875rem; }
+  .seg button[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+  .switch { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9375rem; width: max-content; }
+  .knob { width: 2.2rem; height: 1.25rem; border-radius: 999px; background: var(--surface-2); position: relative; transition: background-color 0.2s; }
+  .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.25rem - 4px); aspect-ratio: 1; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: translate 0.2s var(--ease-out); }
+  .switch[aria-checked='true'] .knob { background: var(--accent); }
+  .switch[aria-checked='true'] .knob::after { translate: 0.95rem 0; }
+  .drawer-socials { display: flex; gap: 0.25rem; margin-top: auto; }
+</style>
+
+<script>
+  import { timeAgo } from '../lib/time';
+
+  const root = document.documentElement;
+  const store = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} };
+  const applyPrefs = () => (window as any).__applyPrefs();
+
+  // activity pill
+  const pill = document.querySelector<HTMLElement>('[data-ago]');
+  if (pill) {
+    const at = pill.dataset.ago!;
+    const tick = () => document.querySelectorAll('.pill-wrap .ago').forEach((n) => (n.textContent = timeAgo(at)));
+    tick();
+    setInterval(tick, 60_000);
+  }
+
+  // theme
+  const order = ['system', 'light', 'dark'];
+  const name = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const syncTheme = () => {
+    const pref = root.dataset.themePref ?? 'system';
+    const cycle = document.querySelector('[data-theme-cycle]')!;
+    cycle.querySelector('.theme-name')!.textContent = name(pref);
+    cycle.setAttribute('aria-label', `Theme: ${pref}. Change theme`);
+    document.querySelectorAll('[data-theme-set]').forEach((b) =>
+      b.setAttribute('aria-checked', String((b as HTMLElement).dataset.themeSet === pref)));
+    const fx = root.dataset.motion !== 'reduce';
+    const sw = document.querySelector('[data-fx-toggle]')!;
+    sw.setAttribute('aria-checked', String(fx));
+    sw.querySelector('.fx-label')!.textContent = fx ? 'Motion on' : 'Motion off';
+  };
+  const setTheme = (t: string) => { store('theme', t); applyPrefs(); };
+  document.querySelector('[data-theme-cycle]')!.addEventListener('click', () => {
+    setTheme(order[(order.indexOf(root.dataset.themePref ?? 'system') + 1) % order.length]);
+  });
+  document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet!)));
+  document.querySelector('[data-fx-toggle]')!.addEventListener('click', () => {
+    store('fx', root.dataset.motion === 'reduce' ? 'on' : 'off');
+    applyPrefs();
+  });
+  window.addEventListener('prefs', syncTheme);
+  syncTheme();
+
+  // menu drawer
+  const menu = document.getElementById('menu') as HTMLDialogElement;
+  document.querySelector('[data-menu-open]')!.addEventListener('click', () => menu.showModal());
+  document.querySelector('[data-menu-close]')!.addEventListener('click', () => menu.close());
+  menu.addEventListener('click', (e) => { if (e.target === menu) menu.close(); });
+  menu.querySelectorAll('[data-menu-link]').forEach((a) => a.addEventListener('click', () => menu.close()));
+
+  // section ticks
+  const ticks = new Map([...document.querySelectorAll<HTMLElement>('[data-tick]')].map((a) => [a.dataset.tick!, a]));
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      ticks.forEach((a, id) => a.setAttribute('aria-current', String(id === e.target.id)));
+    }
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  ticks.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+</script>
