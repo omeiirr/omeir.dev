@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { items: CollectionEntry<'testimonials'>[]; n: string }
+const { items, n } = Astro.props;
+---
+{items.length > 0 && (
+  <section class="section" id="testimonials" aria-labelledby="t-title">
+    <p class="eyebrow"><b>{n}</b> / Kind words</p>
+    <h2 class="title" id="t-title">From people I've worked with.</h2>
+    <ul class="quotes">
+      {items.map(({ data: t }) => (
+        <li class="pop">
+          <blockquote>“{t.quote}”</blockquote>
+          <p class="mono muted">{t.url ? <a class="arrow-link" href={t.url} target="_blank" rel="noopener">{t.name}</a> : t.name} · {t.role}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; margin-top: 2.25rem; }
+  .quotes li { padding: 1.5rem; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 1rem; }
+  blockquote { font: 500 1.15rem/1.45 var(--f-display); letter-spacing: -0.015em; }
+</style>
+
+<script>
+  import { popIn } from '../lib/motion';
+  popIn('#testimonials .pop');
+</script>

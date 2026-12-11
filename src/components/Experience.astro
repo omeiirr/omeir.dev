@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { jobs: CollectionEntry<'experience'>[]; n: string }
+const { jobs, n } = Astro.props;
+---
+<section class="section" id="experience" aria-labelledby="exp-title">
+  <p class="eyebrow"><b>{n}</b> / Experience</p>
+  <h2 class="title" id="exp-title">Where I've worked.</h2>
+  <ol class="timeline">
+    {jobs.map(({ data: j }) => (
+      <li class="job pop">
+        <div class="when mono muted">{j.from} — {j.to}<br />{j.location}</div>
+        <div class="body">
+          <h3>{j.role} <span class="at">at {j.url ? <a class="arrow-link" href={j.url} target="_blank" rel="noopener">{j.org}</a> : j.org}</span></h3>
+          <ul class="points">{j.points.map((p) => <li>{p}</li>)}</ul>
+          {j.tags.length > 0 && <ul class="tags">{j.tags.map((t) => <li class="chip">{t}</li>)}</ul>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .timeline { margin-top: 2.25rem; position: relative; }
+  .job { display: grid; grid-template-columns: 11rem 1fr; gap: 1.5rem; padding: 1.5rem 0; border-top: 1px dashed var(--line); }
+  .when { font-size: 0.75rem; line-height: 1.7; }
+  h3 { font: 600 1.35rem/1.2 var(--f-display); letter-spacing: -0.025em; }
+  .at { color: var(--ink-2); font-weight: 500; }
+  .points { margin-top: 0.6rem; display: grid; gap: 0.35rem; color: var(--ink-2); }
+  .points li { position: relative; padding-left: 1.1rem; }
+  .points li::before { content: ''; position: absolute; left: 0; top: 0.75em; width: 0.5rem; height: 1px; background: var(--ink-2); }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.85rem; }
+  .job:first-child .when::before { content: '● '; color: var(--accent); }
+  @media (max-width: 640px) { .job { grid-template-columns: 1fr; gap: 0.5rem; } }
+</style>
+
+<script>
+  import { popIn } from '../lib/motion';
+  popIn('#experience .pop');
+</script>

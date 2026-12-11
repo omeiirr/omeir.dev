@@ -1,0 +1,28 @@
+---
+import CertBadge from './CertBadge.astro';
+import type { CollectionEntry } from 'astro:content';
+interface Props { certs: CollectionEntry<'certifications'>[]; n: string }
+const { certs, n } = Astro.props;
+const SHOWN = 3;
+const sorted = [...certs].sort((a, b) => +b.data.date - +a.data.date);
+---
+<section class="section" id="certifications" aria-labelledby="cert-title">
+  <p class="eyebrow"><b>{n}</b> / Certifications</p>
+  <h2 class="title" id="cert-title">Paper trail.</h2>
+  <div class="cards">{sorted.slice(0, SHOWN).map((c) => <CertBadge c={c.data} />)}</div>
+  {sorted.length > SHOWN && (
+    <details class="more">
+      <summary class="btn ghost">Show all {sorted.length}</summary>
+      <div class="cards">{sorted.slice(SHOWN).map((c) => <CertBadge c={c.data} />)}</div>
+    </details>
+  )}
+</section>
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; margin-top: 2.25rem; }
+  .more { margin-top: 1rem; }
+  .more summary { list-style: none; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more[open] summary { display: none; }
+  .more .cards { margin-top: 0; }
+</style>
