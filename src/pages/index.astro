@@ -16,6 +16,7 @@ import Footer from '../components/Footer.astro';
 import { loadAll } from '../lib/content';
 
 const { site, projects, experience, certifications, testimonials } = await loadAll();
+const now = experience.find((e) => e.data.to === 'Present')?.data;
 const featured = projects.filter((p) => p.data.featured);
 
 // numbered in order; sections with no content drop out of the numbering and the nav
@@ -37,7 +38,7 @@ const resumeHref = '/resume';
   <Chrome sections={sections} socials={site.socials} resumeHref={resumeHref} />
   <SkyStrip class="top-sky" />
   <main class="frame">
-    <Header site={site} />
+    <Header site={site} now={now && `${now.role.toLowerCase()} @ ${now.org}`} />
     <Intro site={site} />
     <div class="band" aria-hidden="true"></div>
     <Activity n={n('activity')} />

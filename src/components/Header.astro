@@ -1,14 +1,14 @@
 ---
 import Icon from './Icon.astro';
 import type { CollectionEntry } from 'astro:content';
-interface Props { site: CollectionEntry<'site'>['data'] }
-const { site } = Astro.props;
+interface Props { site: CollectionEntry<'site'>['data']; now?: string }
+const { site, now } = Astro.props;
 const initials = site.name.split(' ').map((p) => p[0]).join('');
 ---
 <header class="section header" id="top">
   <div class="id">
     {site.avatar
-      ? <img class="avatar" src={site.avatar} alt="" width="88" height="88" />
+      ? <img class="avatar" src={site.avatar} alt="" width="108" height="108" />
       : <div class="avatar ph" aria-hidden="true">{initials}</div>}
     <div>
       <h1 class="name display">{site.name}</h1>
@@ -18,14 +18,13 @@ const initials = site.name.split(' ').map((p) => p[0]).join('');
           {site.titles.map((t) => <span class="sizer">{t}</span>)}
           <span class="flip-word" data-flip={JSON.stringify(site.titles)}>{site.titles[0]}</span>
         </span>
-        <span class="muted" aria-hidden="true">·</span>
-        <span class="muted">{site.location}</span>
       </p>
+      {now && <p class="now mono"><span class="now-dot" aria-hidden="true"></span>{now}</p>}
     </div>
   </div>
 
   <div class="meta">
-    <p class="status mono"><span class:list={['dot', { off: !site.status.open }]}></span>{site.status.text}</p>
+    <p class="status mono"><span class:list={['dot', { off: !site.status.open }]}></span>{site.status.text}<span class="where muted">{site.location}</span></p>
     <div class="row">
       <button class="chip email" type="button" data-copy={site.email}>
         <Icon name="copy" /><span data-copy-label>{site.email}</span>
@@ -41,20 +40,25 @@ const initials = site.name.split(' ').map((p) => p[0]).join('');
 <style>
   .header { display: flex; justify-content: space-between; align-items: end; gap: 2rem; flex-wrap: wrap; padding-top: 1.5rem; padding-bottom: 2.5rem; }
   .id { display: flex; gap: 1.25rem; align-items: center; }
-  .avatar { width: 88px; height: 88px; border-radius: 22px; object-fit: cover; flex: none; }
+  /* as tall as the three lines beside it: name size + title and role lines */
+  .avatar { --size: calc(clamp(2.25rem, 5vw, 3.25rem) + 3.5rem); width: var(--size); height: var(--size); border-radius: 24px; object-fit: cover; flex: none; }
   .ph {
-    display: grid; place-items: center; font: 600 1.75rem/1 var(--f-display); letter-spacing: -0.04em;
+    display: grid; place-items: center; font: 600 2rem/1 var(--f-display); letter-spacing: -0.04em;
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2);
   }
   .name { font-size: clamp(2.25rem, 5vw, 3.25rem); }
   .flip { display: flex; gap: 0.5rem; align-items: baseline; margin-top: 0.35rem; font-size: 1.0625rem; color: var(--ink-2); }
   .flip-stack { display: inline-grid; }
+  .now { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; font-size: 0.75rem; color: var(--ink-2); }
+  .now-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
   .flip-stack > * { grid-area: 1 / 1; }
   .sizer { visibility: hidden; }
   .flip-word { color: var(--ink); }
   .meta { display: grid; gap: 0.85rem; justify-items: end; }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .status { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); }
+  .status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; color: var(--ink-2); }
+  .where { white-space: nowrap; }
+  .where::before { content: '· '; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; position: relative; }
   .dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid #22c55e; animation: ping 2.4s var(--ease-out) infinite; }
   .dot.off { background: var(--ink-2); }
@@ -64,7 +68,12 @@ const initials = site.name.split(' ').map((p) => p[0]).join('');
   .email :global(svg) { width: 0.9rem; }
   .email:hover { color: var(--ink); }
   .socials { display: flex; gap: 0.1rem; }
-  @media (max-width: 720px) { .meta { justify-items: start; } }
+  @media (max-width: 720px) {
+    .meta { justify-items: start; }
+    /* own line under the status text, no separator */
+    .where { flex-basis: 100%; padding-left: calc(8px + 0.5rem); }
+    .where::before { content: none; }
+  }
 </style>
 
 <script>
