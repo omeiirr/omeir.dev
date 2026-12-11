@@ -20,7 +20,7 @@ const site = defineCollection({
     bio: z.array(z.string()).min(1),
     summary: z.string(),
     skills: z.array(z.string()),
-    board: z.array(z.object({ label: z.string(), value: z.string(), status: z.string() })),
+    board: z.array(z.object({ label: z.string(), value: z.string(), tag: z.string() })),
     socials: z.array(link.extend({ icon: z.enum(['github', 'linkedin', 'x', 'blog', 'mail']) })),
     resumePdf: z.string().optional(),
     source: z.url(),

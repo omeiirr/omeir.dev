@@ -26,11 +26,11 @@ bio:
 summary: Data engineer at Shell (Databricks, PySpark, SQL, RAG). I build and ship full products on the side, from in-browser speech models to SaaS billing.
 skills: [Python, PySpark, SQL, Databricks, TypeScript, Svelte, React, Next.js, React Native, Go, Postgres, LLM tooling]
 
-# Departure board above Contact
+# Departure board above Contact: value flips in letter by letter, tag sits on the right
 board:
-  - { label: NOW BUILDING, value: GLIDESLOPE TOWER VIEW, status: ON TIME }
-  - { label: NEXT UP, value: TOSI ON PLAY STORE, status: BOARDING }
-  - { label: LAST SHIPPED, value: MUFAHRAS, status: LANDED }
+  - { label: NOW BUILDING, value: TOSI, tag: ANDROID · SMS }
+  - { label: NEXT UP, value: OMEIR.DEV V2, tag: ASTRO · CF }
+  - { label: LAST SHIPPED, value: MUFAHRAS, tag: LIVE · PWA }
 
 socials:
   - { label: GitHub, url: 'https://github.com/omeiirr', icon: github }

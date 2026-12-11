@@ -3,25 +3,27 @@ import Icon from './Icon.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props { site: CollectionEntry<'site'>['data']; n: string }
 const { site, n } = Astro.props;
-const width = Math.max(...site.board.map((r) => r.value.length));
-const cells = (s: string) => s.toUpperCase().padEnd(width, ' ').split('');
 ---
 <section class="section contact" id="contact" aria-labelledby="contact-title">
-  <p class="eyebrow"><b>{n}</b> / Contact</p>
+  <p class="eyebrow"><b>{n}</b> / Departure board &amp; contact</p>
 
-  <div class="board" role="table" aria-label="Departures">
-    <div class="b-head mono" role="row">
-      <span role="columnheader">Flight</span><span role="columnheader">Destination</span><span role="columnheader">Status</span>
+  <div class="board">
+    <div class="b-top mono">
+      <span>Terminal 01<span class="b-sub"> // Live build status</span></span>
+      <button type="button" class="flip-btn" data-flip-board>Flip board <span aria-hidden="true">↻</span></button>
     </div>
-    {site.board.map((r) => (
-      <div class="b-row" role="row">
-        <span class="b-label mono" role="cell">{r.label}</span>
-        <span class="b-value" role="cell" aria-label={r.value}>
-          {cells(r.value).map((ch) => <span class="flap" data-ch={ch} aria-hidden="true">{ch}</span>)}
-        </span>
-        <span class="b-status mono" role="cell"><span class="lamp" aria-hidden="true"></span>{r.status}</span>
-      </div>
-    ))}
+    <ul class="b-rows">
+      {site.board.map((r) => (
+        <li class="b-row">
+          <span class="b-label mono">{r.label}</span>
+          <span class="b-value">
+            <span class="sr-only">{r.value}</span>
+            {[...r.value.toUpperCase()].map((ch, i) => <span class="flap" data-ch={ch} data-col={i} aria-hidden="true">{ch}</span>)}
+          </span>
+          <span class="b-tag mono">{r.tag}</span>
+        </li>
+      ))}
+    </ul>
   </div>
 
   <div class="cta">
@@ -40,22 +42,45 @@ const cells = (s: string) => s.toUpperCase().padEnd(width, ' ').split('');
 </section>
 
 <style>
-  .board { background: #111316; color: #f3f4f6; border-radius: 14px; padding: 1.25rem; overflow-x: auto; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
-  .b-head, .b-row { display: grid; grid-template-columns: 9rem 1fr 7.5rem; gap: 1rem; align-items: center; min-width: 40rem; }
-  .b-head { font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: #8a919c; padding-bottom: 0.75rem; border-bottom: 1px dashed rgba(255,255,255,.14); }
-  .b-row { padding: 0.6rem 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
-  .b-row:last-child { border-bottom: 0; }
-  .b-label { font-size: 0.75rem; color: #8cc8ea; letter-spacing: 0.06em; }
-  .b-value { display: flex; gap: 2px; }
-  .flap {
-    position: relative; display: grid; place-items: center; width: 1.25rem; height: 1.75rem; border-radius: 3px;
-    font: 600 0.9375rem/1 var(--f-mono); color: #f5f2e8;
-    background: linear-gradient(#24272c 0 49%, #000 49% 51%, #1c1f23 51%);
+  .board {
+    background: #131518; color: #f3f4f6; border-radius: 16px; padding: 1.25rem 1.75rem 1.75rem;
+    box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
-  .b-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; letter-spacing: 0.06em; color: #e5e7eb; }
-  .lamp { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-  .b-row:nth-child(3) .lamp { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; animation: blink 1.2s steps(2) infinite; }
-  @keyframes blink { 50% { opacity: 0.2; } }
+  .b-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: 0.25rem 0 1.1rem; margin-bottom: 1rem; border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+    font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa1ab;
+  }
+  .flip-btn {
+    white-space: nowrap; display: inline-flex; gap: 0.4rem; padding: 0.4rem 0.7rem; border-radius: 6px;
+    font: 500 0.8125rem/1 var(--f-mono); color: #8cc8ea; box-shadow: inset 0 0 0 1px rgba(140, 200, 234, 0.5);
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .flip-btn:hover { background: rgba(140, 200, 234, 0.1); box-shadow: inset 0 0 0 1px #8cc8ea; }
+  :global([data-motion='reduce']) .flip-btn { display: none; }
+  .b-rows { display: grid; gap: 0.75rem; }
+  .b-row {
+    display: grid; grid-template-columns: 11.5rem 1fr auto; gap: 1rem; align-items: center;
+    padding: 0.65rem 0.8rem; border-radius: 8px; background: #1c1f23;
+  }
+  .b-label { font-size: 0.8125rem; letter-spacing: 0.1em; color: #a3aab4; }
+  .b-value { display: flex; flex-wrap: wrap; gap: 3px; }
+  .flap {
+    position: relative; display: grid; place-items: center; width: 1.6rem; height: 2.1rem; border-radius: 4px;
+    font: 600 1rem/1 var(--f-mono); color: #f3f4f6;
+    background: linear-gradient(#272b31 0 50%, #1f2227 50%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .flap::after { content: ''; position: absolute; inset: 50% 1px auto; height: 1px; background: rgba(0, 0, 0, 0.55); }
+  .b-tag { font-size: 0.8125rem; letter-spacing: 0.08em; color: #8cc8ea; white-space: nowrap; text-transform: uppercase; }
+  @media (max-width: 720px) {
+    .board { padding: 1rem; }
+    .b-row { grid-template-columns: 1fr auto; }
+    .b-value { grid-column: 1 / -1; grid-row: 2; }
+    .b-sub { display: none; }
+    .b-row { padding: 0.65rem; }
+    .flap { width: 1.2rem; height: 1.65rem; font-size: 0.8125rem; }
+  }
 
   .cta { display: grid; gap: 1.25rem; margin-top: clamp(3rem, 7vw, 5rem); justify-items: start; }
   .cta h2 { font-size: clamp(2.75rem, 7vw, 5.25rem); }
@@ -68,20 +93,28 @@ const cells = (s: string) => s.toUpperCase().padEnd(width, ' ').split('');
 </style>
 
 <script>
-  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.·-';
   const board = document.querySelector<HTMLElement>('#contact .board')!;
+  const flaps = [...board.querySelectorAll<HTMLElement>('.flap')];
+  let timers: number[] = [];
+
+  // each cell spins through random glyphs, settling left to right like a split-flap display
   const flip = () => {
     if (document.documentElement.dataset.motion === 'reduce') return;
-    board.querySelectorAll<HTMLElement>('.flap').forEach((f, i) => {
+    timers.forEach(clearInterval);
+    timers = flaps.map((f) => {
       const target = f.dataset.ch!;
-      const col = i % 24;
-      let n = 6 + col + Math.floor(Math.random() * 5);
-      const id = setInterval(() => {
-        f.textContent = --n <= 0 ? target : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      let n = 5 + Number(f.dataset.col) * 2 + ((Math.random() * 6) | 0);
+      const id = window.setInterval(() => {
+        n--;
+        f.textContent = n <= 0 ? target : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+        f.animate([{ transform: 'scaleY(0.55)', filter: 'brightness(1.5)' }, { transform: 'none', filter: 'none' }], { duration: 70 });
         if (n <= 0) clearInterval(id);
-      }, 55);
+      }, 60);
+      return id;
     });
   };
+  board.querySelector('[data-flip-board]')!.addEventListener('click', flip);
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { flip(); io.disconnect(); } }, { threshold: 0.5 });
   io.observe(board);
 </script>
