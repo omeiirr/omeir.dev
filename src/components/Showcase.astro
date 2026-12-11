@@ -6,7 +6,7 @@ const { projects, n } = Astro.props;
 const total = String(projects.length).padStart(2, '0');
 const pad = (i: number) => String(i + 1).padStart(2, '0');
 ---
-<section class="section work" id="work" aria-labelledby="work-title">
+<section class="section work" id="work" data-no-rail aria-labelledby="work-title">
   <p class="eyebrow"><b>{n}</b> / Selected work</p>
   <div class="section-head">
     <h2 class="title" id="work-title">Four builds, end to end.</h2>
