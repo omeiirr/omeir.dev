@@ -1,0 +1,148 @@
+---
+import activity from '../data/activity.json';
+
+interface Props { n: string }
+const { n } = Astro.props;
+
+const DAY = 86_400_000;
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+const end = Date.parse(activity.generatedAt.slice(0, 10));
+const start = end - 364 * DAY - new Date(end - 364 * DAY).getUTCDay() * DAY; // back to a Sunday
+const fmt = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const month = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' });
+
+function grid(days: { date: string; count: number }[] = []) {
+  const by = new Map(days.map((d) => [d.date, d.count]));
+  const cells = [];
+  for (let t = start; t <= end; t += DAY) cells.push({ date: iso(t), label: fmt.format(t), count: by.get(iso(t)) ?? 0 });
+  const max = Math.max(1, ...cells.map((c) => c.count));
+  const total = cells.reduce((s, c) => s + c.count, 0);
+  return { total, cells: cells.map((c) => ({ ...c, level: c.count ? Math.min(4, Math.ceil((c.count / max) * 4)) : 0 })) };
+}
+
+const cols = Math.ceil(((end - start) / DAY + 1) / 7);
+const months: { col: number; name: string }[] = [];
+for (let c = 0, prev = -1; c < cols; c++) {
+  const m = new Date(start + c * 7 * DAY).getUTCMonth();
+  if (m !== prev && c < cols - 2) months.push({ col: c + 1, name: month.format(start + c * 7 * DAY) });
+  prev = m;
+}
+
+const tabs = [
+  { id: 'github', label: 'github', unit: 'contribution', ...grid(activity.github?.days),
+    summary: (t: number) => `${t.toLocaleString('en')} contributions in the last year` },
+  { id: 'leetcode', label: 'leetcode', unit: 'submission', ...grid(activity.leetcode?.days),
+    summary: (t: number) => `${t.toLocaleString('en')} submissions in the last year · ${activity.leetcode?.solved ?? 0} solved` },
+];
+const updated = fmt.format(Date.parse(activity.generatedAt));
+---
+<section class="section" id="activity" aria-labelledby="activity-title">
+  <p class="eyebrow"><b>{n}</b> / Activity</p>
+  <div class="section-head">
+    <h2 class="title" id="activity-title">Shipping, most days.</h2>
+    <div class="tabs" role="tablist" aria-label="Activity source">
+      {tabs.map((t, i) => (
+        <button type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{t.label}</button>
+      ))}
+    </div>
+  </div>
+
+  {tabs.map((t, i) => (
+    <div class="panel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={i !== 0}>
+      <p class="total"><span class="mono">{t.summary(t.total)}</span></p>
+      <div class="scroller">
+        <div class="months mono" style={`--cols:${cols}`} aria-hidden="true">
+          {months.map((m) => <span style={`grid-column:${m.col}`}>{m.name}</span>)}
+        </div>
+        <div class="heat" style={`--cols:${cols}`} tabindex="0" data-unit={t.unit}
+          aria-label={`${t.summary(t.total)}. Use arrow keys to read individual days.`}>
+          {t.cells.map((c) => <span class="c" data-l={c.level} data-n={c.count} data-d={c.label}></span>)}
+        </div>
+      </div>
+    </div>
+  ))}
+
+  <div class="foot mono muted">
+    <span>Updated {updated}</span>
+    <span class="legend" aria-hidden="true">less {[0, 1, 2, 3, 4].map((l) => <span class="c" data-l={l}></span>)} more</span>
+  </div>
+  <div class="tip mono" role="status" aria-live="polite" hidden></div>
+</section>
+
+<style>
+  .tabs { display: inline-flex; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
+  .tabs button { padding: 0.4rem 0.9rem; border-radius: 999px; font: 500 0.8125rem/1 var(--f-mono); color: var(--ink-2); transition: background-color 0.2s, color 0.2s; }
+  .tabs [aria-selected='true'] { background: var(--ink); color: var(--paper); }
+  .total { margin-bottom: 1rem; color: var(--ink-2); }
+  .scroller { overflow-x: auto; padding: 4px 4px 8px; margin: -4px; }
+  .months, .heat { display: grid; grid-template-columns: repeat(var(--cols), minmax(11px, 1fr)); gap: 3px; min-width: 640px; }
+  .months { font-size: 0.6875rem; color: var(--ink-2); margin-bottom: 0.4rem; height: 1em; }
+  .months span { white-space: nowrap; }
+  .heat { grid-template-rows: repeat(7, auto); grid-auto-flow: column; border-radius: 4px; }
+  .c { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--heat-0); }
+  .c[data-l='1'] { background: var(--heat-1); }
+  .c[data-l='2'] { background: var(--heat-2); }
+  .c[data-l='3'] { background: var(--heat-3); }
+  .c[data-l='4'] { background: var(--heat-4); }
+  .heat .c:hover, .heat .c.is-focus { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+  .foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-size: 0.75rem; flex-wrap: wrap; }
+  .legend { display: inline-flex; align-items: center; gap: 3px; }
+  .legend .c { width: 11px; }
+  .tip {
+    position: fixed; z-index: 50; pointer-events: none; padding: 0.4rem 0.6rem; border-radius: 6px;
+    font-size: 0.75rem; background: var(--ink); color: var(--paper); white-space: nowrap; translate: -50% calc(-100% - 8px);
+  }
+</style>
+
+<script>
+  const tip = document.querySelector<HTMLElement>('#activity .tip')!;
+  const show = (c: HTMLElement, unit: string) => {
+    const n = Number(c.dataset.n);
+    tip.textContent = `${n === 0 ? 'No' : n} ${unit}${n === 1 ? '' : 's'} · ${c.dataset.d}`;
+    const r = c.getBoundingClientRect();
+    tip.style.left = `${r.left + r.width / 2}px`;
+    tip.style.top = `${r.top}px`;
+    tip.hidden = false;
+  };
+
+  for (const heat of document.querySelectorAll<HTMLElement>('#activity .heat')) {
+    const cells = [...heat.querySelectorAll<HTMLElement>('.c')];
+    const unit = heat.dataset.unit!;
+    let at = cells.length - 1;
+    heat.addEventListener('pointerover', (e) => { const c = (e.target as HTMLElement).closest<HTMLElement>('.c'); if (c) show(c, unit); });
+    heat.addEventListener('pointerleave', () => { if (document.activeElement !== heat) tip.hidden = true; });
+    const focusCell = () => {
+      cells.forEach((c) => c.classList.remove('is-focus'));
+      cells[at].classList.add('is-focus');
+      cells[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      show(cells[at], unit);
+    };
+    heat.addEventListener('focus', focusCell);
+    heat.addEventListener('blur', () => { cells[at].classList.remove('is-focus'); tip.hidden = true; });
+    heat.addEventListener('keydown', (e) => {
+      const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity }[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      at = Math.max(0, Math.min(cells.length - 1, at + step));
+      focusCell();
+    });
+  }
+  window.addEventListener('scroll', () => { if (!document.activeElement?.classList.contains('heat')) tip.hidden = true; }, { passive: true });
+
+  // tabs (zero-fetch toggle)
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('#activity [role="tab"]')];
+  const select = (t: HTMLButtonElement) => tabs.forEach((x) => {
+    const on = x === t;
+    x.setAttribute('aria-selected', String(on));
+    x.tabIndex = on ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')!)!.hidden = !on;
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      n.focus(); select(n);
+    });
+  });
+</script>
