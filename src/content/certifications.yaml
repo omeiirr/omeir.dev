@@ -1,0 +1,11 @@
+# Add `url:` with the credential link when you have it.
+- id: databricks-dea
+  name: Databricks Certified Data Engineer Associate
+  issuer: Databricks
+  date: 2026-09-22
+
+- id: pl-900
+  name: Microsoft Certified - Power Platform Fundamentals
+  issuer: Microsoft
+  code: PL-900
+  date: 2024-11-26

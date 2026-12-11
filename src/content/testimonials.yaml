@@ -1,0 +1,7 @@
+# The Testimonials section hides itself while this list is empty. Entry shape:
+# - id: jane
+#   quote: "..."
+#   name: Jane Doe
+#   role: Engineering Manager, Acme
+#   url: https://linkedin.com/in/...
+[]

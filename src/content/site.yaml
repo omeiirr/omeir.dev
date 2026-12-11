@@ -1,0 +1,44 @@
+# Everything on the homepage that isn't a project, job or certificate.
+name: Omeir Fawaz
+titles: [Developer, Builder]
+location: Bengaluru, India
+timezone: Asia/Kolkata
+email: omeirf.02@gmail.com
+# avatar: /media/avatar.jpg   # drop a square photo in public/media/ and uncomment
+status:
+  open: true
+  text: Open to interesting work
+
+# Intro headline, one entry per line. {a} and {b} are the rotating words (swap every 4s).
+intro:
+  lines:
+    - Building at the
+    - intersection of {a}
+    - and {b}.
+  a: [systems, data, models, pipelines]
+  b: [interfaces, instruments, products, tools]
+
+bio:
+  - I'm a data engineer at Shell, where my days go to Databricks, PySpark and retrieval pipelines that answer questions over company documents.
+  - After hours I build the things I want to use. An air-traffic simulator that listens to your voice, a search box that finds a verse from three misspelled words, an expense tracker that reads bank SMS so you don't have to.
+
+# Used on /resume
+summary: Data engineer at Shell (Databricks, PySpark, SQL, RAG). I build and ship full products on the side, from in-browser speech models to SaaS billing.
+skills: [Python, PySpark, SQL, Databricks, TypeScript, Svelte, React, Next.js, React Native, Go, Postgres, LLM tooling]
+
+# Departure board above Contact
+board:
+  - { label: NOW BUILDING, value: GLIDESLOPE TOWER VIEW, status: ON TIME }
+  - { label: NEXT UP, value: TOSI ON PLAY STORE, status: BOARDING }
+  - { label: LAST SHIPPED, value: MUFAHRAS, status: LANDED }
+
+socials:
+  - { label: GitHub, url: 'https://github.com/omeiirr', icon: github }
+  - { label: LinkedIn, url: 'https://linkedin.com/in/omeir-fawaz', icon: linkedin }
+  - { label: X, url: 'https://x.com/omeiirr', icon: x }
+  - { label: Blog, url: 'https://blog.omeir.dev', icon: blog }
+
+# resumePdf: /omeir-fawaz-resume.pdf   # optional static PDF in public/; otherwise "Download PDF" prints /resume
+source: https://github.com/omeiirr/omeir.dev
+github: omeiirr
+leetcode: omeiirr

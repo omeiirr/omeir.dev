@@ -1,0 +1,48 @@
+# Newest first. `id` must be unique.
+- id: shell
+  org: Shell
+  url: https://shell.com
+  role: Data Engineer
+  from: Aug 2023
+  to: Present
+  location: Bengaluru
+  points:
+    - Build and run data pipelines on Databricks with PySpark, Python and SQL.
+    - Build retrieval-augmented generation (RAG) solutions over internal documents.
+    - Earlier on the team, built Power BI dashboards and automated workflows with the Microsoft Power Platform.
+  tags: [Databricks, PySpark, Python, SQL, RAG]
+
+- id: mlh
+  org: MLH Fellowship
+  url: https://fellowship.mlh.io
+  role: Prep Fellow
+  from: Jul 2022
+  to: Aug 2022
+  location: Remote
+  points:
+    - Collaborated with developers worldwide on open-source projects, including a Jekyll portfolio and a React weather app.
+  tags: [Open source, React, Jekyll]
+
+- id: saffronstays
+  org: SaffronStays
+  url: https://saffronstays.com
+  role: Web Development Intern
+  from: Jun 2021
+  to: Jun 2022
+  location: Remote
+  points:
+    - Part of the team rebuilding a travel site with ~50k daily visitors in React.
+    - Built a stakeholder dashboard, JWT auth and shared components.
+    - Ported APIs from Node to Go for lower latency.
+  tags: [React, Go, Node]
+
+- id: artistan
+  org: Artistan
+  role: Frontend Intern
+  from: Apr 2021
+  to: Jun 2021
+  location: Remote
+  points:
+    - Built a responsive e-commerce PWA in React from scratch, with OTP, Google and Facebook login.
+    - Built an autosaving Formik form with a reorderable image gallery.
+  tags: [React, PWA]
