@@ -3,5 +3,10 @@
   "name": "omeir-dev",
   "compatibility_date": "2026-12-01",
   // Static assets only for v1; add "main" for /api/* Worker routes in phase 2.
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  // www serves the same site; pages carry a canonical link to omeir.dev.
+  "routes": [
+    { "pattern": "omeir.dev", "custom_domain": true },
+    { "pattern": "www.omeir.dev", "custom_domain": true }
+  ]
 }
