@@ -4,11 +4,11 @@ import type { CollectionEntry } from 'astro:content';
 interface Props { certs: CollectionEntry<'certifications'>[]; n: string }
 const { certs, n } = Astro.props;
 const SHOWN = 3;
-const sorted = [...certs].sort((a, b) => +b.data.date - +a.data.date);
+const sorted = certs; // newest first, from loadAll
 ---
 <section class="section" id="certifications" aria-labelledby="cert-title">
   <p class="eyebrow"><b>{n}</b> / Certifications</p>
-  <h2 class="title" id="cert-title">Paper trail.</h2>
+  <h2 class="title" id="cert-title">Credentials.</h2>
   <div class="cards">{sorted.slice(0, SHOWN).map((c) => <CertBadge c={c.data} />)}</div>
   {sorted.length > SHOWN && (
     <details class="more">

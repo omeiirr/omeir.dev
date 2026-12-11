@@ -70,7 +70,9 @@ const certifications = defineCollection({
     name: z.string(),
     issuer: z.string(),
     code: z.string().optional(),
-    date: z.coerce.date(),
+    // a full date, or just the year when the month isn't known
+    date: z.union([z.number().int(), z.coerce.date()]),
+    summary: z.string().optional(),
     url: z.url().optional(),
   }),
 });

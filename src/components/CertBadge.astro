@@ -1,9 +1,9 @@
 ---
 import Icon from './Icon.astro';
+import { certWhen } from '../lib/content';
 import type { CollectionEntry } from 'astro:content';
 interface Props { c: CollectionEntry<'certifications'>['data'] }
 const { c } = Astro.props;
-const fmt = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 // Issuer marks keyed by `issuer`; anyone else gets a text seal.
 const LOGOS: Record<string, string> = {
   Microsoft: '<svg viewBox="0 0 23 23"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>',
@@ -12,10 +12,11 @@ const LOGOS: Record<string, string> = {
 const logo = LOGOS[c.issuer];
 ---
 <article class="badge">
-  <div class:list={['seal', { logo }]} aria-hidden="true">{logo ? <Fragment set:html={logo} /> : c.issuer.slice(0, 6)}</div>
+  <div class:list={['seal', { logo }]} aria-hidden="true">{logo ? <Fragment set:html={logo} /> : (c.code ?? c.issuer).slice(0, 6)}</div>
   <div>
-    <p class="mono muted">{[c.issuer, c.code, fmt.format(c.date).replace(' ', ' ')].filter(Boolean).join(' · ')}</p>
+    <p class="mono muted">{[c.issuer, logo && c.code, certWhen(c.date).replace(' ', '\u00a0')].filter(Boolean).join(' · ')}</p>
     <h3>{c.name}</h3>
+    {c.summary && <p class="summary">{c.summary}</p>}
     {c.url
       ? <a class="arrow-link mono" href={c.url} target="_blank" rel="noopener">Verify credential <Icon name="external" /></a>
       : <span class="mono muted small">Credential link coming soon</span>}
@@ -37,5 +38,6 @@ const logo = LOGOS[c.issuer];
   h3 { font: 600 1.15rem/1.25 var(--f-display); letter-spacing: -0.02em; margin: 0.3rem 0 0.6rem; }
   .arrow-link { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.75rem; }
   .arrow-link :global(svg) { width: 0.8rem; }
+  .summary { margin: -0.15rem 0 0.75rem; color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; }
   .small { font-size: 0.75rem; }
 </style>

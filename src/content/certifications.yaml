@@ -10,3 +10,10 @@
   issuer: Microsoft
   code: PL-900
   date: 2024-11-26
+
+- id: green-software
+  name: Green Software for Practitioners
+  issuer: The Linux Foundation
+  code: LFC131
+  date: 2024 # year only; use the full date if you find it
+  summary: Principles of carbon-efficient software architecture, energy proportionality, and hardware efficiency.

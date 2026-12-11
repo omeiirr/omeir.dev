@@ -1,11 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadAll } from '../lib/content';
+import { loadAll, certWhen } from '../lib/content';
 
 const { site, projects, experience, certifications } = await loadAll();
-const fmt = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-const certs = [...certifications].sort((a, b) => +b.data.date - +a.data.date);
+const certs = certifications;
 ---
 <Base title={`${site.name} · Résumé`} description={site.summary}>
   <main class="resume">
@@ -55,7 +54,7 @@ const certs = [...certifications].sort((a, b) => +b.data.date - +a.data.date);
       <h2>Certifications</h2>
       <ul class="plain">
         {certs.map(({ data: c }) => (
-          <li><span>{c.url ? <a href={c.url}>{c.name}</a> : c.name}{c.code && ` (${c.code})`}, {c.issuer}</span><span class="date">{fmt.format(c.date)}</span></li>
+          <li><span>{c.url ? <a href={c.url}>{c.name}</a> : c.name}{c.code && ` (${c.code})`}, {c.issuer}</span><span class="date">{certWhen(c.date)}</span></li>
         ))}
       </ul>
     </section>
