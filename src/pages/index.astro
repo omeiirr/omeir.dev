@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import Chrome from '../components/Chrome.astro';
+import SkyStrip from '../components/SkyStrip.astro';
+import Header from '../components/Header.astro';
+import Intro from '../components/Intro.astro';
+import Activity from '../components/Activity.astro';
+import Showcase from '../components/Showcase.astro';
+import Shelf from '../components/Shelf.astro';
+import Experience from '../components/Experience.astro';
+import Certifications from '../components/Certifications.astro';
+import Testimonials from '../components/Testimonials.astro';
+import Contact from '../components/Contact.astro';
+import FinalApproach from '../components/FinalApproach.astro';
+import Footer from '../components/Footer.astro';
+import { loadAll } from '../lib/content';
+
+const { site, projects, experience, certifications, testimonials } = await loadAll();
+const featured = projects.filter((p) => p.data.featured);
+
+// numbered in order; sections with no content drop out of the numbering and the nav
+const sections = [
+  { id: 'about', label: 'About' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'work', label: 'Selected work', on: featured.length > 0 },
+  { id: 'shelf', label: 'Shelf' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'certifications', label: 'Certifications', on: certifications.length > 0 },
+  { id: 'testimonials', label: 'Testimonials', on: testimonials.length > 0 },
+  { id: 'contact', label: 'Contact' },
+].filter((s) => s.on !== false);
+const n = (id: string) => String(sections.findIndex((s) => s.id === id) + 2).padStart(2, '0'); // header is 01
+const resumeHref = '/resume';
+---
+<Base title={`${site.name} · ${site.titles.join(' & ')}`} description={site.bio[0]}>
+  <a class="skip" href="#about">Skip to content</a>
+  <Chrome sections={sections} socials={site.socials} resumeHref={resumeHref} />
+  <SkyStrip class="top-sky" />
+  <main class="frame">
+    <Header site={site} />
+    <Intro site={site} />
+    <div class="band" aria-hidden="true"></div>
+    <Activity n={n('activity')} />
+    <div class="band" aria-hidden="true"></div>
+    {featured.length > 0 && <Showcase projects={featured} n={n('work')} />}
+    <div class="band" aria-hidden="true"></div>
+    <Shelf projects={projects} n={n('shelf')} />
+    <div class="band" aria-hidden="true"></div>
+    <Experience jobs={experience} n={n('experience')} />
+    {certifications.length > 0 && <Certifications certs={certifications} n={n('certifications')} />}
+    <Testimonials items={testimonials} n={n('testimonials')} />
+    <div class="band" aria-hidden="true"></div>
+    <Contact site={site} n={n('contact')} />
+    <FinalApproach />
+    <Footer site={site} sections={sections} />
+  </main>
+</Base>
+
+<style>
+  main { position: relative; }
+</style>

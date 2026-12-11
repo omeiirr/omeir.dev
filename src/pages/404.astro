@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="404 · Lost in the clouds" description="Page not found">
+  <main class="frame lost">
+    <p class="mono muted">404 · NO SUCH ROUTE</p>
+    <h1 class="display">Off the glideslope.</h1>
+    <a class="btn" href="/">Back to the runway</a>
+  </main>
+</Base>
+<style>
+  .lost { min-height: 100vh; display: grid; place-content: center; justify-items: start; gap: 1.25rem; padding: var(--pad); }
+  h1 { font-size: clamp(2.5rem, 8vw, 5rem); }
+</style>
