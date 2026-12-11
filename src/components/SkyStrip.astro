@@ -1,5 +1,5 @@
 ---
-// Procedural dithered pixel sky. `night` forces the night palette (footer); otherwise it follows the theme.
+// Pastel sky with low-poly cloud heaps rising out of mist. `night` forces the dusk palette (footer); otherwise it follows the theme.
 interface Props { night?: boolean; class?: string }
 const { night = false, class: cls } = Astro.props;
 ---
@@ -9,129 +9,145 @@ const { night = false, class: cls } = Astro.props;
 
 <style>
   .sky {
-    position: relative; height: clamp(160px, 22vw, 220px);
-    background: linear-gradient(#b9d6ee, #d7e8f4 55%, transparent);
-    -webkit-mask-image: linear-gradient(#000 55%, transparent);
-    mask-image: linear-gradient(#000 55%, transparent);
+    position: relative; height: clamp(200px, 24vw, 280px);
+    background: linear-gradient(#2e7c93, #6fb0b8 38%, #e6d8d2 72%, transparent);
+    -webkit-mask-image: linear-gradient(#000 60%, transparent);
+    mask-image: linear-gradient(#000 60%, transparent);
   }
-  :global([data-theme='dark']) .sky, .sky.night { background: linear-gradient(#060a13, #0c1222 60%, transparent); }
-  .sky.night { -webkit-mask-image: linear-gradient(transparent, #000 35%); mask-image: linear-gradient(transparent, #000 35%); }
-  canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  :global([data-theme='dark']) .sky, .sky.night { background: linear-gradient(#07121d, #12253a 45%, #2b2848 75%, transparent); }
+  .sky.night { -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%); }
+  canvas { width: 100%; height: 100%; }
 </style>
 
 <script>
-  const PX = 4; // CSS pixels per sky pixel
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5);
+  import { cloud } from '../lib/lowpoly';
+
+  // shade stops: shadowed (lavender-blue) -> sunlit (pink-white)
   const PAL = {
-    day: { hi: '#ffffff', lo: '#d9e4ee', far: 0.75 },
-    night: { hi: '#2b3548', lo: '#1a2130', far: 0.6 },
+    day: { faces: ['#8d97c8', '#b3b5dd', '#dbcfe7', '#f5d8de', '#fff4f0'], mist: ['255,246,244', '236,222,236'], dot: '#ffffff' },
+    night: { faces: ['#232845', '#323659', '#474870', '#625c86', '#8577a0'], mist: ['70,66,104', '52,52,86'], dot: '#e8ecf5' },
   };
 
-  function rng(seed: number) {
-    return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  }
+  const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const hex = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const tone = (stops: string[], t: number) => {
+    const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1), i = Math.floor(x), f = x - i;
+    const [a, b] = [hex(stops[i]), hex(stops[i + 1])];
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+  };
 
-  // Value noise that wraps horizontally every `period` pixels, so the layer tiles while it scrolls.
-  function noiseLayer(w: number, h: number, cell: number, seed: number) {
+  // Rasterise one cloud once; frames only blit sprites. The base dissolves so heaps rise out of the mist.
+  function sprite(seed: number, tall: number, scale: number, stops: string[], dpr: number) {
     const r = rng(seed);
-    const cols = Math.ceil(w / cell), rows = Math.ceil(h / cell) + 2;
-    const octs = [0, 1, 2].map((o) => {
-      const c = cols << o, rws = (rows << o) + 1;
-      return { c, size: cell / (1 << o), g: Float32Array.from({ length: c * rws }, r), rws };
-    });
-    const W = cols * cell;
-    const at = (x: number, y: number) => {
-      let v = 0, amp = 0.55;
-      for (const o of octs) {
-        const fx = x / o.size, fy = y / o.size;
-        const x0 = Math.floor(fx), y0 = Math.floor(fy);
-        const tx = fx - x0, ty = fy - y0;
-        const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-        const g = (i: number, j: number) => o.g[(((j % o.rws) + o.rws) % o.rws) * o.c + (((i % o.c) + o.c) % o.c)];
-        const a = g(x0, y0) + (g(x0 + 1, y0) - g(x0, y0)) * sx;
-        const b = g(x0, y0 + 1) + (g(x0 + 1, y0 + 1) - g(x0, y0 + 1)) * sx;
-        v += (a + (b - a) * sy) * amp;
-        amp *= 0.5;
-      }
-      return v / 0.9625;
-    };
-    return { W, at };
-  }
-
-  function renderLayer(w: number, h: number, cell: number, seed: number, cover: number, pal: { hi: string; lo: string }) {
-    const { W, at } = noiseLayer(w * 2, h, cell, seed);
+    const { faces, w, h } = cloud(r, tall);
+    const k = scale * dpr;
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = h;
-    const ctx = cv.getContext('2d')!;
-    const img = ctx.createImageData(W, h);
-    const hex = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-    const [hi, lo] = [hex(pal.hi), hex(pal.lo)];
-    for (let y = 0; y < h; y++) {
-      const band = 1 - Math.abs(y / h - 0.38) * 2.2; // clouds sit in the upper-middle of the strip
-      for (let x = 0; x < W; x++) {
-        const d = at(x, y) * 0.75 + band * 0.45 - cover;
-        const t = BAYER[(y & 3) * 4 + (x & 3)] * 0.12;
-        if (d + t <= 0) continue;
-        const shade = at(x, y - 2) - at(x, y + 2) > -0.02 && d > 0.07 ? hi : lo; // lit tops, shaded bellies
-        const k = (y * W + x) * 4;
-        img.data.set([...shade, 255], k);
-      }
+    cv.width = Math.ceil((w + 8) * k); cv.height = Math.ceil((h + 4) * k);
+    const g = cv.getContext('2d')!;
+    g.setTransform(k, 0, 0, k, 4 * k, 2 * k);
+    g.lineJoin = 'round';
+    g.lineWidth = 0.8 / scale; // same-colour stroke hides hairline seams between faces
+    for (const f of faces) {
+      g.fillStyle = g.strokeStyle = tone(stops, (f.shade + 0.3) / 1.25 + (r() - 0.5) * 0.05);
+      g.beginPath(); g.moveTo(...f.pts[0]); g.lineTo(...f.pts[1]); g.lineTo(...f.pts[2]); g.closePath();
+      g.fill(); g.stroke();
     }
-    ctx.putImageData(img, 0, 0);
-    return cv;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    const fade = g.createLinearGradient(0, cv.height * 0.55, 0, cv.height);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(1, 'rgba(0,0,0,0.9)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, cv.width, cv.height);
+    return { cv, w: cv.width / dpr, h: cv.height / dpr };
   }
 
   for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas[data-sky]')) {
     const ctx = canvas.getContext('2d')!;
     const forcedNight = canvas.dataset.night === '1';
-    let layers: { cv: HTMLCanvasElement; speed: number; alpha: number }[] = [];
-    let stars: { x: number; y: number; p: number }[] = [];
-    let w = 0, h = 0, night = false, visible = false, raf = 0, last = 0, t0 = performance.now();
+    type Cloud = ReturnType<typeof sprite> & { x0: number; y: number; speed: number; alpha: number; layer: number };
+    let clouds: Cloud[] = [], dots: { x: number; y: number; p: number; s: number }[] = [];
+    let mist: { x0: number; y: number; rx: number; ry: number; speed: number; c: string }[] = [];
+    let W = 0, H = 0, night = false, pal = PAL.day, visible = false, raf = 0, last = 0;
+    const t0 = performance.now();
     const isReduced = () => document.documentElement.dataset.motion === 'reduce';
 
     const build = () => {
-      w = Math.max(1, Math.ceil(canvas.clientWidth / PX));
-      h = Math.max(1, Math.ceil(canvas.clientHeight / PX));
-      canvas.width = w; canvas.height = h;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       night = forcedNight || document.documentElement.dataset.theme === 'dark';
-      const pal = night ? PAL.night : PAL.day;
-      layers = [
-        { cv: renderLayer(w, h, 22, 7, 0.62, pal), speed: 1.2, alpha: pal.far },
-        { cv: renderLayer(w, h, 34, 19, 0.6, pal), speed: 2.6, alpha: 1 },
+      pal = night ? PAL.night : PAL.day;
+      const r = rng(forcedNight ? 41 : 7);
+      clouds = [];
+      // layer 0: small flat clouds high up; 1: hazy heaps behind; 2: big heaps in front
+      const layers: [count: number, tall: number, scale: number, speed: number, alpha: number, baseAt: number][] = [
+        [Math.ceil(W / 300), 0, H / 900, 4, 0.9, 0.3],
+        [Math.ceil(W / 520), 0.7, H / 520, 2.5, 0.75, 0.72],
+        [Math.ceil(W / 700), 1, H / 380, 5, 1, 0.82],
       ];
-      const r = rng(3);
-      stars = night ? Array.from({ length: Math.round(w * h / 180) }, () => ({ x: (r() * w) | 0, y: (r() * h * 0.75) | 0, p: r() * 6.28 })) : [];
+      layers.forEach(([count, tall, scale, speed, alpha, baseAt], layer) => {
+        for (let i = 0; i < count; i++) {
+          const s = sprite((r() * 1e9) | 0, tall * (0.7 + r() * 0.5), scale * (0.8 + r() * 0.4), pal.faces, dpr);
+          const y = layer === 0 ? H * (0.06 + r() * 0.24) : H * baseAt - s.h * (0.92 + r() * 0.08);
+          clouds.push({ ...s, x0: ((i + r() * 0.7) / count) * (W + s.w), y, speed: speed * (0.8 + r() * 0.4), alpha, layer });
+        }
+      });
+      mist = Array.from({ length: Math.ceil(W / 160) + 2 }, (_, i) => ({
+        x0: i * 160 + r() * 80, y: H * (0.68 + r() * 0.16), rx: 140 + r() * 120, ry: 26 + r() * 22,
+        speed: 3 + r() * 3, c: pal.mist[i % 2],
+      }));
+      dots = Array.from({ length: Math.round((W * H) / (night ? 2600 : 14000)) }, () => ({ x: r() * W, y: r() * H * 0.65, p: r() * 6.28, s: night ? 1.3 : 1.6 + r() * 1.6 }));
       draw(performance.now());
+    };
+
+    const plane = (x: number, y: number, t: number) => {
+      ctx.fillStyle = night ? '#cfd6e3' : 'rgba(30,52,72,.75)';
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y); ctx.lineTo(x, y - 1.2); ctx.lineTo(x, y + 1.2); ctx.closePath(); // fuselage
+      ctx.moveTo(x + 8, y); ctx.lineTo(x + 4, y + 5); ctx.lineTo(x + 3, y + 5); ctx.lineTo(x + 5, y); ctx.closePath(); // wing
+      ctx.moveTo(x + 2, y); ctx.lineTo(x - 1, y - 4); ctx.lineTo(x - 2, y - 4); ctx.lineTo(x, y); ctx.closePath(); // tail
+      ctx.fill();
+      if (night && Math.floor(t * 2) % 2) { ctx.fillStyle = '#ff4d4d'; ctx.fillRect(x + 4, y + 4, 1.5, 1.5); }
     };
 
     const draw = (now: number) => {
       const t = isReduced() ? 0 : (now - t0) / 1000;
-      ctx.clearRect(0, 0, w, h);
-      for (const s of stars) {
-        ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, Math.sin(t * 1.3 + s.p));
-        ctx.fillStyle = '#e8ecf5';
-        ctx.fillRect(s.x, s.y, 1, 1);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = pal.dot;
+      for (const d of dots) { // stars at night, drifting sparkles by day
+        ctx.globalAlpha = night ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.3 + d.p)) : 0.35 + 0.3 * Math.sin(t * 0.8 + d.p);
+        ctx.beginPath(); ctx.arc(d.x, d.y + (night ? 0 : Math.sin(t * 0.4 + d.p) * 3), d.s / 2, 0, 6.29); ctx.fill();
       }
-      for (const L of layers) {
-        ctx.globalAlpha = L.alpha;
-        const W = L.cv.width, off = Math.floor((t * L.speed) % W);
-        ctx.drawImage(L.cv, -off, 0);
-        if (W - off < w) ctx.drawImage(L.cv, W - off, 0);
+      const blit = (c: Cloud) => {
+        ctx.globalAlpha = c.alpha;
+        ctx.drawImage(c.cv, ((c.x0 + t * c.speed) % (W + c.w)) - c.w, c.y, c.w, c.h);
+      };
+      clouds.filter((c) => c.layer === 0).forEach(blit);
+      ctx.globalAlpha = 1;
+      // a tiny aircraft crosses every ~40s, behind the heaps
+      const cyc = t % 40, px = (cyc / 26) * (W + 40) - 20;
+      if (!isReduced() && px < W + 20) plane(px, H * 0.22 + Math.sin(cyc / 3) * 2, t);
+      clouds.filter((c) => c.layer > 0).forEach(blit);
+      // sea of mist veiling the bases
+      for (const m of mist) {
+        const span = W + m.rx * 2, x = ((m.x0 + t * m.speed) % span) - m.rx;
+        const g = ctx.createRadialGradient(x, m.y, 0, x, m.y, m.rx);
+        g.addColorStop(0, `rgba(${m.c},${night ? 0.5 : 0.8})`);
+        g.addColorStop(1, `rgba(${m.c},0)`);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.save(); ctx.translate(x, m.y); ctx.scale(1, m.ry / m.rx); ctx.translate(-x, -m.y);
+        ctx.fillRect(x - m.rx, m.y - m.rx, m.rx * 2, m.rx * 2);
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
-      // a tiny aircraft crosses every ~40s
-      const cyc = t % 40, px = cyc * 9 - 12;
-      if (!isReduced() && px < w + 12) {
-        const y = Math.round(h * 0.22 + Math.sin(cyc / 3) * 1.5), x = Math.round(px);
-        ctx.fillStyle = night ? '#cfd6e3' : '#3b4452';
-        ctx.fillRect(x, y, 7, 1); ctx.fillRect(x + 2, y - 1, 2, 1); ctx.fillRect(x + 3, y + 1, 2, 1); ctx.fillRect(x, y - 1, 1, 1);
-        if (night && Math.floor(t * 2) % 2) { ctx.fillStyle = '#ff4d4d'; ctx.fillRect(x + 6, y, 1, 1); }
-      }
     };
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (now - last < 66) return; // ~15fps is plenty for pixel clouds
+      if (now - last < 33) return; // ~30fps is plenty for slow drift
       last = now;
       draw(now);
     };
