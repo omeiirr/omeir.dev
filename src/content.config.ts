@@ -6,8 +6,8 @@ import { parse } from 'yaml';
 const link = z.object({ label: z.string(), url: z.string() });
 
 const site = defineCollection({
-  // site.yaml is one object, not a list: wrap it as a single entry with id "site"
-  loader: file('src/content/site.yaml', { parser: (text) => ({ site: parse(text) }) }),
+  // profile.yaml is one object, not a list: wrap it as a single entry with id "site"
+  loader: file('src/content/profile.yaml', { parser: (text) => ({ site: parse(text) }) }),
   schema: z.object({
     name: z.string(),
     titles: z.array(z.string()).min(1),

@@ -14,7 +14,7 @@ npm run activity   # refresh src/data/activity.json (needs GH_ACTIVITY_TOKEN for
 
 | What | Where |
 | --- | --- |
-| Name, titles, intro, bio, status, departure board, socials | `src/content/site.yaml` |
+| Name, titles, intro, bio, status, departure board, socials | `src/content/profile.yaml` |
 | Projects | one `src/content/projects/<slug>.md` each (`featured: true` puts it in Selected Work) |
 | Jobs | `src/content/experience.yaml` |
 | Certifications | `src/content/certifications.yaml` |

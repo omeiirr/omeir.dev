@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 
 const OUT = new URL('../src/data/activity.json', import.meta.url);
-const site = parse(await readFile(new URL('../src/content/site.yaml', import.meta.url), 'utf8'));
+const site = parse(await readFile(new URL('../src/content/profile.yaml', import.meta.url), 'utf8'));
 const token = process.env.GH_ACTIVITY_TOKEN || process.env.GITHUB_TOKEN;
 const prev = await readFile(OUT, 'utf8').then(JSON.parse).catch(() => ({}));
 
