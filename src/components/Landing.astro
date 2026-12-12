@@ -44,7 +44,7 @@
 
 <script>
   import { cloudSprite, rng } from '../lib/clouds';
-  import { flightAt, TOUCHDOWN } from '../lib/landing';
+  import { flightAt, ROLLOUT, TOUCHDOWN } from '../lib/landing';
 
   const wrap = document.querySelector<HTMLElement>('.landing')!;
   const stage = wrap.querySelector<HTMLElement>('.ld-stage')!;
@@ -214,7 +214,7 @@
     // tower beacon
     if (Math.floor(t) % 2) { ctx.fillStyle = '#7dffb0'; ctx.fillRect(W * 0.8 - 1, gy - 7 - H * 0.17 - 23, 2, 3); }
 
-    const x = f.roll ? xTD + f.roll * W * 0.28 : xStart + (1 - f.d) * (xTD - xStart);
+    const x = f.roll ? xTD + f.roll * ROLLOUT * (xTD - xStart) : xStart + (1 - f.d) * (xTD - xStart);
     const y = gy - f.alt * glideH;
     // ground shadow, firmer as the aircraft gets lower
     const sh = Math.max(0, 1 - f.alt * 2.5);

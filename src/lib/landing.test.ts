@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flightAt, TOUCHDOWN } from './landing.ts';
+import { flightAt, ROLLOUT, TOUCHDOWN } from './landing.ts';
 
 test('flightAt: descends on the glidepath, flares, touches down, rolls out', () => {
   assert.deepEqual(flightAt(0), { d: 1, alt: 1, roll: 0, pitch: 2 });
@@ -22,6 +22,13 @@ test('flightAt: descends on the glidepath, flares, touches down, rolls out', () 
   let at100 = 0;
   while (flightAt(at100).alt > 100 / 1200) at100 += 0.001;
   assert.ok(TOUCHDOWN - at100 > TOUCHDOWN * 0.18);
+  // no speed jump at touchdown, rollout never much faster than the top of the approach, parked before the end
+  const e = 1e-5;
+  const approach = (p: number) => (flightAt(p).d - flightAt(p + e).d) / e;
+  const rollSpeed = (p: number) => ((flightAt(p + e).roll - flightAt(p).roll) / e) * ROLLOUT;
+  assert.ok(Math.abs(rollSpeed(TOUCHDOWN) / approach(TOUCHDOWN - e) - 1) < 0.01);
+  for (let p = TOUCHDOWN; p < 1; p += 0.01) assert.ok(rollSpeed(p) < approach(0) * 1.2);
+  assert.equal(flightAt(0.98).roll, 1);
   // nose highest in the flare
   assert.ok(flightAt(TOUCHDOWN - 0.001).pitch > 5.5);
 });
