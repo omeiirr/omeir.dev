@@ -3,70 +3,83 @@ import Icon from './Icon.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props { projects: CollectionEntry<'projects'>[]; n: string }
 const { projects, n } = Astro.props;
-const groups = [
-  { label: 'Featured', items: projects.filter((p) => p.data.featured) },
-  { label: 'More builds', items: projects.filter((p) => !p.data.featured) },
-].filter((g) => g.items.length);
-let k = 0;
+// newest first; entries are numbered from the first build, like a logbook
+const rows = [...projects].sort((a, b) => b.data.year - a.data.year || a.data.order - b.data.order);
 ---
 <section class="section" id="shelf" aria-labelledby="shelf-title">
-  <p class="eyebrow"><b>{n}</b> / The whole shelf</p>
+  <p class="eyebrow"><b>{n}</b> / Logbook</p>
   <div class="section-head">
-    <h2 class="title" id="shelf-title">All the builds.</h2>
-    <p class="hand">hover a row for a peek</p>
+    <h2 class="title" id="shelf-title">Flight log.</h2>
+    <p class="mono muted">{rows.length} entries</p>
   </div>
 
-  {groups.map((g) => (
-    <div class="group">
-      <p class="mono muted g-label">{g.label} <span>({g.items.length})</span></p>
-      <ul class="rows">
-        {g.items.map((p) => {
-          const d = p.data;
-          const href = d.links.live ?? d.links.repo;
-          const i = k++;
-          const Row = href ? 'a' : 'div';
-          return (
-            <li class="pop">
-              <Row class="row" href={href} target={href ? '_blank' : undefined} rel={href ? 'noopener' : undefined}
-                data-peek={d.media.poster ?? ''} data-name={d.title} data-year={d.year} data-tilt={i % 2 ? 2 : -2} style={`--pa:${d.accent}`}>
-                <span class="mono muted num">{String(i + 1).padStart(2, '0')}</span>
-                <span class="what"><strong>{d.title}</strong><span class="muted">{d.tagline}</span></span>
-                <span class="stack mono muted">{d.stack.slice(0, 3).join(' · ')}</span>
-                <span class="end mono muted">{d.links.note && !href ? d.links.note : d.year} {href && <Icon name="external" />}</span>
-              </Row>
-            </li>
-          );
-        })}
-      </ul>
+  <div class="log">
+    <div class="log-row log-head mono" aria-hidden="true">
+      <span>No.</span><span>Year</span><span>Project</span><span>Type</span><span>Stack</span><span>Remarks</span><span></span>
     </div>
-  ))}
+    <ul>
+      {rows.map((p, i) => {
+        const d = p.data;
+        const href = d.links.live ?? d.links.repo;
+        return (
+          <li class="pop">
+            <div class="log-row"
+              data-peek={d.media.poster ?? ''} data-name={d.title} data-year={d.year} data-tilt={i % 2 ? 2 : -2} style={`--pa:${d.accent}`}>
+              <span class="no mono muted">{String(rows.length - i).padStart(2, '0')}</span>
+              <span class="year mono muted">{d.year}</span>
+              <span class="name"><button type="button" class="open" data-open-project={p.id}>{d.title}</button></span>
+              <span class="type mono muted">{d.category}</span>
+              <span class="stack mono muted">{d.stack.slice(0, 3).join('\u00a0· ')}</span>
+              <span class="remarks muted">{d.tagline}</span>
+              <span class="go">{href && <a href={href} target="_blank" rel="noopener" aria-label={`${d.title}: ${d.links.live ? 'live site' : 'source code'}`}><Icon name="external" /></a>}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
 </section>
 
 <div class="peek" aria-hidden="true">
   <div class="peek-img"><img alt="" width="280" height="175" /></div>
-  <p><span class="hand peek-name"></span> <span class="mono muted peek-year"></span></p>
+  <p><span class="peek-name"></span> <span class="mono muted peek-year"></span></p>
 </div>
 
 <style>
-  .group + .group { margin-top: 2.5rem; }
-  .g-label { margin-bottom: 0.5rem; }
-  .rows { border-top: 1px dashed var(--line); }
-  .rows li { border-bottom: 1px dashed var(--line); }
-  .row {
-    display: grid; grid-template-columns: 2.5rem 1fr minmax(0, 15rem) minmax(5.5rem, auto); gap: 1rem; align-items: baseline;
-    padding: 1.1rem 0.5rem; text-decoration: none; transition: background-color 0.25s, padding 0.3s var(--ease-out);
+  /* ruled logbook page: hairline rows, faint column rules */
+  .log { margin-top: 2.25rem; border-top: 1px solid var(--ink-2); }
+  .log-row {
+    position: relative; display: grid; grid-template-columns: 3rem 4rem minmax(12rem, 1fr) 7.5rem minmax(0, 1fr) minmax(0, 1.4fr) 2rem; align-items: stretch;
+    text-decoration: none; cursor: pointer; border-bottom: 1px solid var(--line); transition: background-color 0.25s;
   }
-  .what { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; }
-  .what strong { font: 600 1.375rem/1.1 var(--f-display); letter-spacing: -0.03em; transition: color 0.2s; }
-  .what .muted { font-size: 0.9375rem; }
-  .stack { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .end { white-space: nowrap; display: inline-flex; gap: 0.35rem; justify-content: end; align-items: center; font-size: 0.75rem; }
-  .end :global(svg) { width: 0.9rem; }
-  a.row:hover, a.row:focus-visible { background: color-mix(in srgb, var(--accent) 7%, transparent); padding-left: 0.9rem; }
-  a.row:hover strong, a.row:focus-visible strong { color: var(--accent-text); }
+  .log-row > * { display: flex; align-items: center; min-width: 0; padding: 0.85rem 0.75rem; }
+  .log-row > * + * { border-left: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .log-head { border-bottom-color: var(--ink-2); }
+  .log-head > * { padding-block: 0.5rem; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+  .no, .year, .type, .stack { font-size: 0.75rem; }
+  .name { font: 600 1.125rem/1.15 var(--f-display); letter-spacing: -0.02em; transition: color 0.2s; }
+  .remarks { font-size: 0.875rem; }
+  .stack, .remarks { line-height: 1.45; }
+  .go { justify-content: center; padding-inline: 0 !important; color: var(--ink-2); }
+  .go :global(svg) { width: 0.9rem; }
+  /* the name's button covers the whole row; the ↗ link sits above it */
+  .open { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .open::after { content: ''; position: absolute; inset: 0; }
+  .go a { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; color: inherit; }
+  .go a:hover { color: var(--accent-text); }
+  .log-row:not(.log-head):hover, .log-row:has(.open:focus-visible) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .log-row:hover .name, .log-row:has(.open:focus-visible) .name { color: var(--accent-text); }
+  .open:focus-visible { outline: none; }
+  .log-row:has(.open:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
   @media (max-width: 760px) {
-    .row { grid-template-columns: 2rem 1fr auto; }
-    .stack { display: none; }
+    .log-head { display: none; }
+    .log-row { grid-template-columns: 2.25rem 1fr auto; grid-template-areas: 'no name year' 'no remarks remarks'; padding-block: 0.6rem; }
+    .log-row > * { padding: 0.15rem 0.4rem; border-left: 0 !important; }
+    .no { grid-area: no; align-items: start !important; padding-top: 0.3rem !important; }
+    .name { grid-area: name; }
+    .year { grid-area: year; }
+    .remarks { grid-area: remarks; }
+    .type, .stack, .go { display: none !important; }
   }
 
   .peek {
@@ -79,11 +92,15 @@ let k = 0;
   .peek-img.empty { background: repeating-linear-gradient(315deg, color-mix(in srgb, var(--pa, var(--accent)) 25%, transparent) 0 1px, transparent 1px 10px), var(--surface); }
   .peek-img.empty img { display: none; }
   .peek p { margin-top: 0.4rem; display: flex; gap: 0.5rem; align-items: baseline; }
+  .peek-name { font: 600 1rem/1.2 var(--f-display); letter-spacing: -0.02em; }
 </style>
 
 <script>
   import { popIn } from '../lib/motion';
   popIn('#shelf .pop');
+
+  document.querySelectorAll<HTMLElement>('[data-open-project]').forEach((b) =>
+    b.addEventListener('click', () => dispatchEvent(new CustomEvent('open-project', { detail: b.dataset.openProject }))));
 
   const peek = document.querySelector<HTMLElement>('.peek')!;
   const box = peek.querySelector<HTMLElement>('.peek-img')!;
