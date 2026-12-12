@@ -13,7 +13,9 @@ async function github() {
   if (!token) throw new Error('no GH_ACTIVITY_TOKEN');
   const headers = { authorization: `bearer ${token}`, 'user-agent': 'portfolio-activity' };
   const q = `query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
-    totalContributions weeks{contributionDays{date contributionCount}}}}}}`;
+    totalContributions weeks{contributionDays{date contributionCount}}}}
+    repositories(first:1, ownerAffiliations:OWNER, isFork:false, orderBy:{field:PUSHED_AT, direction:DESC}){
+      nodes{nameWithOwner url isPrivate pushedAt}}}}`;
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST', headers, body: JSON.stringify({ query: q, variables: { login: site.github } }),
   });
@@ -22,13 +24,15 @@ async function github() {
   if (!cal) throw new Error(`GitHub GraphQL: ${JSON.stringify(json.errors ?? res.status)}`);
   const days = cal.weeks.flatMap((w) => w.contributionDays).map((d) => ({ date: d.date, count: d.contributionCount }));
 
-  // Authenticated as the owner this includes private pushes; their repo names are hidden below.
-  const ev = await fetch(`https://api.github.com/users/${site.github}/events?per_page=50`, { headers }).then((r) => r.json());
-  const push = Array.isArray(ev) ? ev.find((e) => e.type === 'PushEvent') : null;
-  const latestPush = push && {
-    repo: push.public ? push.repo.name : null,
-    url: push.public ? `https://github.com/${push.repo.name}` : `https://github.com/${site.github}`,
-    at: push.created_at,
+  // Latest push = the most recently pushed repo. Not the events feed: it lags by hours, skips pushes and
+  // isn't sorted. A read:user token sees public repos only; one with repo scope also sees private ones
+  // (named "a private repo" on the site).
+  // shortcut: pushedAt also moves when a bot (e.g. Dependabot) pushes a branch; read commit history if that shows up.
+  const r = json.data.user.repositories?.nodes?.[0];
+  const latestPush = r && {
+    repo: r.isPrivate ? null : r.nameWithOwner,
+    url: r.isPrivate ? `https://github.com/${site.github}` : r.url,
+    at: r.pushedAt,
   };
   return { total: cal.totalContributions, days, latestPush: latestPush ?? prev.github?.latestPush ?? null };
 }
