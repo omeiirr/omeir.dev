@@ -83,14 +83,9 @@ const push = activity.github?.latestPush;
 </dialog>
 
 <style>
-  /* last push, first in the top bar; the beacon double-flashes like an aircraft anti-collision light */
+  /* last push, first in the top bar, with a steady green light */
   .push-wrap { position: relative; }
-  .beacon { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; opacity: 0.3; animation: strobe 2.4s infinite; }
-  @keyframes strobe {
-    0%, 8% { opacity: 1; box-shadow: 0 0 6px 1px #e5484d; }
-    4%, 12%, 100% { opacity: 0.3; box-shadow: none; }
-  }
-  :global([data-motion='reduce']) .beacon { animation: none; opacity: 1; }
+  .beacon { width: 7px; height: 7px; border-radius: 50%; background: #30a46c; box-shadow: 0 0 4px #30a46c; }
   .pop-card {
     position: absolute; top: calc(100% + 0.5rem); right: 0; width: 15rem; padding: 0.85rem 1rem;
     background: var(--paper); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line), 0 12px 30px -12px rgba(0,0,0,.25);
