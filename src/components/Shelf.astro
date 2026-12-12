@@ -3,19 +3,19 @@ import Icon from './Icon.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props { projects: CollectionEntry<'projects'>[]; n: string }
 const { projects, n } = Astro.props;
-// newest first; entries are numbered from the first build, like a logbook
+// newest first; numbered from the first build
 const rows = [...projects].sort((a, b) => b.data.year - a.data.year || a.data.order - b.data.order);
 ---
 <section class="section" id="shelf" aria-labelledby="shelf-title">
-  <p class="eyebrow"><b>{n}</b> / Logbook</p>
+  <p class="eyebrow"><b>{n}</b> / Archive</p>
   <div class="section-head">
-    <h2 class="title" id="shelf-title">Flight log.</h2>
-    <p class="mono muted">{rows.length} entries</p>
+    <h2 class="title" id="shelf-title">The full list.</h2>
+    <p class="mono muted">{rows.length} projects</p>
   </div>
 
   <div class="log">
     <div class="log-row log-head mono" aria-hidden="true">
-      <span>No.</span><span>Year</span><span>Project</span><span>Type</span><span>Stack</span><span>Remarks</span><span></span>
+      <span>No.</span><span>Year</span><span>Project</span><span>Type</span><span>Stack</span><span>Notes</span><span></span>
     </div>
     <ul>
       {rows.map((p, i) => {
@@ -46,7 +46,7 @@ const rows = [...projects].sort((a, b) => b.data.year - a.data.year || a.data.or
 </div>
 
 <style>
-  /* ruled logbook page: hairline rows, faint column rules */
+  /* ruled table: hairline rows, faint column rules */
   .log { margin-top: 2.25rem; border-top: 1px solid var(--ink-2); }
   .log-row {
     position: relative; display: grid; grid-template-columns: 3rem 4rem minmax(12rem, 1fr) 7.5rem minmax(0, 1fr) minmax(0, 1.4fr) 2rem; align-items: stretch;
