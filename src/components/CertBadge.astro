@@ -8,6 +8,7 @@ const { c } = Astro.props;
 const LOGOS: Record<string, string> = {
   Microsoft: '<svg viewBox="0 0 23 23"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>',
   Databricks: '<svg viewBox="0 0 256 276"><polygon fill="#ee3d2c" points="242.3 113.6 128.1 177.9 5.9 109.2 0 112.4 0 162.3 128.1 234.1 242.3 170.1 242.3 196.5 128.1 260.7 5.9 192.1 0 195.3 0 203.8 128.1 275.6 256 203.8 256 153.9 250.1 150.8 128.1 219.2 13.7 155.2 13.7 128.8 128.1 192.8 256 121 256 71.8 249.6 68.2 128.1 136.3 19.6 75.7 128.1 14.9 217.3 65 225.1 60.6 225.1 54.5 128.1 0 0 71.8 0 79.7 128.1 151.5 242.3 87.2"/></svg>',
+  'The Linux Foundation': '<svg viewBox="0 0 24 24"><path fill="#0094ff" d="M4.8 19.2h9.6V24H0V9.6h4.8v9.6z"/><path fill="#003778" d="M0 0v7.2h4.8V4.822h14.4V19.2h-2.4V24H24V0H0z"/></svg>',
 };
 const logo = LOGOS[c.issuer];
 ---
@@ -17,9 +18,7 @@ const logo = LOGOS[c.issuer];
     <p class="mono muted">{[c.issuer, logo && c.code, certWhen(c.date).replace(' ', '\u00a0')].filter(Boolean).join(' · ')}</p>
     <h3>{c.name}</h3>
     {c.summary && <p class="summary">{c.summary}</p>}
-    {c.url
-      ? <a class="arrow-link mono" href={c.url} target="_blank" rel="noopener">Verify credential <Icon name="external" /></a>
-      : <span class="mono muted small">Credential link coming soon</span>}
+    {c.url && <a class="arrow-link mono" href={c.url} target="_blank" rel="noopener">Verify credential <Icon name="external" /></a>}
   </div>
 </article>
 
@@ -39,5 +38,4 @@ const logo = LOGOS[c.issuer];
   .arrow-link { display: inline-flex; gap: 0.3rem; align-items: center; font-size: 0.75rem; }
   .arrow-link :global(svg) { width: 0.8rem; }
   .summary { margin: -0.15rem 0 0.75rem; color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; }
-  .small { font-size: 0.75rem; }
 </style>
