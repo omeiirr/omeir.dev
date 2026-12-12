@@ -18,6 +18,10 @@ test('flightAt: descends on the glidepath, flares, touches down, rolls out', () 
   // sink rate in the last moments before touchdown is far gentler than on the glidepath
   const sink = (a: number, b: number) => (flightAt(a).alt - flightAt(b).alt) / (b - a);
   assert.ok(sink(TOUCHDOWN - 0.01, TOUCHDOWN) < sink(0.2, 0.21) * 0.3);
+  // the last 100 ft (of 1200) takes a good share of the approach, not one wheel notch
+  let at100 = 0;
+  while (flightAt(at100).alt > 100 / 1200) at100 += 0.001;
+  assert.ok(TOUCHDOWN - at100 > TOUCHDOWN * 0.18);
   // nose highest in the flare
   assert.ok(flightAt(TOUCHDOWN - 0.001).pitch > 5.5);
 });
