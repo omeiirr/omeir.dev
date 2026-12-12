@@ -3,80 +3,47 @@ import Icon from './Icon.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props { projects: CollectionEntry<'projects'>[]; n: string }
 const { projects, n } = Astro.props;
-const total = String(projects.length).padStart(2, '0');
 ---
-<section class="section work" id="work" data-no-rail aria-labelledby="work-title">
-  <p class="eyebrow"><b>{n}</b> / Selected work</p>
+<section class="section work" id="work" aria-labelledby="work-title">
+  <p class="eyebrow"><b>{n}</b> / Showcase</p>
   <div class="section-head">
     <h2 class="title" id="work-title">Four builds, end to end.</h2>
-    <p class="hand hint">scroll, drag, or use ← →</p>
   </div>
-
   <div class="sc" data-showcase style={`--n:${projects.length}`}>
-    <div class="sc-stage">
-      <div class="sc-words" aria-hidden="true">
-        {projects.map((p, i) => <span class:list={['sc-word', { 'is-active': i === 0 }]}>{p.data.category}</span>)}
-      </div>
-
-      <ol class="sc-track">
-        {projects.map((p, i) => {
-          const d = p.data;
-          return (
-            <li class="sc-card" data-i={i} style={`--pa:${d.accent}`}>
-              <button class="sc-media" type="button" data-open={p.id} aria-label={`Open ${d.title} details`}>
-                {d.media.video ? (
-                  <video muted loop playsinline preload="none" poster={d.media.poster} width="1280" height="800" data-preview>
-                    <source src={`${d.media.video}.webm`} type="video/webm" />
-                    <source src={`${d.media.video}.mp4`} type="video/mp4" />
-                  </video>
-                ) : d.media.poster ? (
-                  <img src={d.media.poster} alt="" width="1280" height="800" loading="lazy" decoding="async" />
-                ) : (
-                  <span class="ph-poster"><span class="ph-title">{d.title}</span><span class="mono">{d.links.note ?? d.category}</span></span>
-                )}
-                <span class="sc-open mono"><Icon name="play" /> Open</span>
-              </button>
-              <div class="sc-info">
-                <div>
-                  <h3>{d.title}</h3>
-                  <p class="muted">{d.tagline}</p>
-                </div>
-                <div class="sc-static-meta">
-                  <span class="mono muted">{d.category} · {d.year}</span>
-                  <ul class="chips">{d.stack.slice(0, 4).map((s) => <li class="chip">{s}</li>)}</ul>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div class="sc-bar">
-        <span class="mono sc-count"><span data-cur>01</span> / {total}</span>
-        <div class="sc-progress" aria-hidden="true"><span data-progress></span></div>
-        <div class="sc-chipsets" aria-live="polite">
-          {projects.map((p, i) => (
-            <div class="sc-chipset" data-i={i} hidden={i !== 0}>
-              <span class="sr-only">{p.data.title}:</span>
-              <span class="chip">{p.data.category}</span><span class="chip">{p.data.year}</span>
-              {p.data.stack.slice(0, 2).map((s) => <span class="chip">{s}</span>)}
-            </div>
-          ))}
-        </div>
-        <div class="sc-btns">
-          <button type="button" class="sc-btn" data-prev aria-label="Previous project"><Icon name="arrow-left" /></button>
-          <button type="button" class="sc-btn" data-next aria-label="Next project"><Icon name="arrow" /></button>
-          <button type="button" class="btn sc-open-btn" data-open-active>Open</button>
-        </div>
-      </div>
-    </div>
+    {projects.map((p, i) => {
+      const d = p.data;
+      return (
+        <article class:list={['sc-item', { 'is-active': i === 0 }]} data-i={i} style={`--pa:${d.accent};--row:${i + 1}`}>
+          {/* mouse/touch shortcut; the title button is the accessible control */}
+          <button class="sc-media" type="button" data-open={p.id} tabindex="-1" aria-hidden="true">
+            {d.media.video ? (
+              <video muted loop playsinline preload="none" poster={d.media.poster} width="1280" height="800" data-preview>
+                <source src={`${d.media.video}.webm`} type="video/webm" />
+                <source src={`${d.media.video}.mp4`} type="video/mp4" />
+              </video>
+            ) : d.media.poster ? (
+              <img src={d.media.poster} alt="" width="1280" height="800" loading="lazy" decoding="async" />
+            ) : (
+              <span class="ph-poster"><span class="ph-title">{d.title}</span><span class="mono">{d.links.note ?? d.category}</span></span>
+            )}
+            <span class="sc-open mono"><Icon name="play" /> Open</span>
+          </button>
+          <div class="sc-info">
+            <span class="sc-no mono muted">{String(i + 1).padStart(2, '0')}</span>
+            <h3><button type="button" class="sc-title" data-open={p.id}>{d.title}</button></h3>
+            <p class="muted">{d.tagline}</p>
+            <span class="mono muted">{d.category} · {d.year}</span>
+            <ul class="chips">{d.stack.slice(0, 4).map((s) => <li class="chip">{s}</li>)}</ul>
+          </div>
+        </article>
+      );
+    })}
   </div>
 </section>
 
 <style>
-  .hint { display: none; }
-  .sc-track { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-  .sc-card { display: grid; gap: 1rem; align-content: start; }
+  .sc { display: grid; gap: 3rem; }
+  .sc-item { display: grid; gap: 1rem; }
   .sc-media {
     position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 14px;
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--line);
@@ -89,7 +56,7 @@ const total = String(projects.length).padStart(2, '0');
     opacity: 0; translate: 0 4px; transition: opacity 0.25s, translate 0.25s var(--ease-out);
   }
   .sc-open :global(svg) { width: 0.75rem; }
-  .sc-media:hover .sc-open, .sc-media:focus-visible .sc-open { opacity: 1; translate: 0 0; }
+  .sc-media:hover .sc-open { opacity: 1; translate: 0 0; }
   .ph-poster {
     position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.75rem;
     background:
@@ -98,86 +65,53 @@ const total = String(projects.length).padStart(2, '0');
     color: var(--ink-2);
   }
   .ph-title { font: 700 clamp(3rem, 8vw, 6rem)/1 var(--f-display); letter-spacing: -0.06em; color: var(--pa); }
-  .sc-info { display: flex; justify-content: space-between; gap: 1rem; align-items: start; flex-wrap: wrap; }
-  .sc-info h3 { font: 600 1.5rem/1.1 var(--f-display); letter-spacing: -0.03em; }
-  .sc-static-meta { display: grid; gap: 0.5rem; justify-items: start; width: 100%; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .sc-words, .sc-bar { display: none; }
-  @media (max-width: 899px) { .sc-track { grid-template-columns: 1fr; } }
 
-  /* live: pinned horizontal showcase */
-  .sc.is-live { height: calc((var(--n) - 1) * 75vh + 100vh); margin-inline: calc(50% - 50vw); }
-  .is-live .sc-stage {
-    position: sticky; top: 0; height: 100vh; overflow: hidden;
-    display: grid; grid-template-rows: 1fr auto; grid-template-columns: minmax(0, 1fr); --cw: min(60vw, calc((100vh - 15rem) * 1.6), 940px); --gap: 3vw;
-  }
-  .is-live .sc-words { display: grid; place-items: center; position: absolute; inset: 0 0 5rem; pointer-events: none; }
-  .sc-word {
-    grid-area: 1 / 1; font: 800 clamp(6rem, 17vw, 17rem)/1 var(--f-display); letter-spacing: -0.06em; text-transform: uppercase; white-space: nowrap;
-    color: transparent; -webkit-text-stroke: 1.5px var(--ink); opacity: 0; transition: opacity 0.6s, translate 0.8s var(--ease-out); translate: 0 1rem;
-  }
-  .sc-word.is-active { opacity: 0.09; translate: 0 0; }
-  .is-live .sc-track {
-    display: flex; gap: var(--gap); align-self: center; padding-left: calc(50vw - var(--cw) / 2);
-    will-change: transform; cursor: grab; user-select: none; touch-action: pan-y;
-  }
-  .is-live .sc-track.dragging { cursor: grabbing; }
-  .is-live .sc-card {
-    flex: none; width: var(--cw); scale: var(--s, 1); opacity: var(--o, 1); transform-origin: center 40%;
-  }
-  .is-live .sc-static-meta { display: none; }
-  .is-live .sc-media video, .is-live .sc-media img { pointer-events: none; }
-  .is-live .sc-bar {
-    display: grid; grid-template-columns: auto 1fr auto auto; gap: 1.5rem; align-items: center;
-    width: min(var(--col), 100vw); margin: 0 auto; padding: 1.25rem var(--pad) 1.75rem; border-top: 1px dashed var(--line);
-  }
-  .sc-progress { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
-  .sc-progress span { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; scale: var(--p, 0) 1; }
-  .sc-chipset { display: flex; gap: 0.35rem; }
-  .sc-btns { display: flex; gap: 0.4rem; }
-  .sc-btn { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.2s, opacity 0.2s; }
-  .sc-btn:hover { box-shadow: inset 0 0 0 1px var(--ink); }
-  .sc-btn:disabled { opacity: 0.35; cursor: default; }
-  .sc-btn :global(svg) { width: 1rem; }
-  .sc-open-btn { padding-block: 0.65rem; }
-  .work:has(.is-live) .hint { display: block; }
-  @media (max-width: 1100px) { .is-live .sc-chipsets { display: none; } .is-live .sc-bar { grid-template-columns: auto 1fr auto; } }
+  .sc-info { position: relative; display: grid; gap: 0.5rem; justify-items: start; }
+  .sc-info h3 { font: 600 clamp(1.6rem, 3vw, 2.5rem)/1.05 var(--f-display); letter-spacing: -0.035em; }
+  .sc-title { text-align: left; }
+  .sc-title::after { content: ''; position: absolute; inset: 0; } /* whole row opens the details */
+  .sc-title:focus-visible { outline: none; }
+  .sc-info:has(.sc-title:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem; }
 
+  /* wide: list on the left, one pinned preview on the right that follows the active row */
+  @media (min-width: 900px) {
+    .sc {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr); grid-template-rows: repeat(var(--n), auto);
+      column-gap: clamp(2rem, 4vw, 4rem); row-gap: 0;
+    }
+    .sc-item { display: contents; }
+    .sc-info { grid-column: 1; grid-row: var(--row); align-content: center; padding: 2.25rem 0 2.25rem 1.25rem; border-top: 1px solid var(--line); }
+    .sc-item:last-child .sc-info { border-bottom: 1px solid var(--line); }
+    .sc-info::before {
+      content: ''; position: absolute; left: 0; top: 2.25rem; bottom: 2.25rem; width: 2px; background: var(--accent);
+      scale: 1 0; transition: scale 0.35s var(--ease-out);
+    }
+    .is-active .sc-info::before { scale: 1 1; }
+    .is-active .sc-no { color: var(--accent); }
+    .sc-media {
+      grid-column: 2; grid-row: 1 / -1; align-self: start; position: sticky; top: max(5rem, 50vh - 14rem);
+      opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s;
+    }
+    .is-active .sc-media { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+  }
 </style>
 
 <script>
   const sc = document.querySelector<HTMLElement>('[data-showcase]')!;
-  const track = sc.querySelector<HTMLElement>('.sc-track')!;
-  const cards = [...sc.querySelectorAll<HTMLElement>('.sc-card')];
-  const words = [...sc.querySelectorAll<HTMLElement>('.sc-word')];
-  const chipsets = [...sc.querySelectorAll<HTMLElement>('.sc-chipset')];
+  const items = [...sc.querySelectorAll<HTMLElement>('.sc-item')];
+  const infos = items.map((it) => it.querySelector<HTMLElement>('.sc-info')!);
   const videos = [...sc.querySelectorAll<HTMLVideoElement>('video[data-preview]')];
-  const cur = sc.querySelector<HTMLElement>('[data-cur]')!;
-  const prog = sc.querySelector<HTMLElement>('[data-progress]')!;
-  const prevBtn = sc.querySelector<HTMLButtonElement>('[data-prev]')!;
-  const nextBtn = sc.querySelector<HTMLButtonElement>('[data-next]')!;
-  const N = cards.length;
   const wide = matchMedia('(min-width: 900px)');
   const reduced = () => document.documentElement.dataset.motion === 'reduce';
-  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-  let live = false, pos = 0, active = 0, raf = 0;
   const inView = new Set<HTMLVideoElement>();
+  let active = 0, raf = 0;
 
-  // Page scroll is the single source of truth; every input converts into a scroll position.
-  const range = () => sc.offsetHeight - innerHeight;
-  const progress = () => clamp(-sc.getBoundingClientRect().top / range(), 0, 1);
-  const scrollFor = (i: number) => sc.getBoundingClientRect().top + scrollY + (i / (N - 1)) * range();
-  const posFrom = (p: number) => {
-    const x = p * (N - 1), i = Math.floor(x), f = clamp((x - i - 0.2) / 0.6, 0, 1); // dwell on each card
-    return Math.min(N - 1, i + f * f * (3 - 2 * f));
-  };
-  const go = (i: number) => window.scrollTo({ top: scrollFor(clamp(i, 0, N - 1)), behavior: reduced() ? 'auto' : 'smooth' });
-
+  // wide: only the shown preview plays; narrow: every preview on screen plays
   function syncVideos() {
     for (const v of videos) {
-      const i = Number(v.closest<HTMLElement>('.sc-card')!.dataset.i);
-      const want = !reduced() && inView.has(v) && (!live || i === active);
+      const i = Number(v.closest<HTMLElement>('.sc-item')!.dataset.i);
+      const want = !reduced() && inView.has(v) && (!wide.matches || i === active);
       if (want && v.paused) v.play().catch(() => {});
       else if (!want && !v.paused) v.pause();
     }
@@ -185,95 +119,30 @@ const total = String(projects.length).padStart(2, '0');
 
   function setActive(i: number) {
     if (i === active) return;
-    active = i;
-    cur.textContent = String(i + 1).padStart(2, '0');
-    words.forEach((w, k) => w.classList.toggle('is-active', k === i));
-    chipsets.forEach((c, k) => (c.hidden = k !== i));
+    items[active].classList.remove('is-active');
+    items[(active = i)].classList.add('is-active');
     syncVideos();
   }
 
-  function render() {
+  // the hovered or keyboard-focused row wins; otherwise the row that has crossed mid-screen
+  function pick() {
     raf = 0;
-    if (!live) return;
-    pos = posFrom(progress());
-    const cw = cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || '0');
-    track.style.transform = `translate3d(${-pos * cw}px,0,0)`;
-    cards.forEach((c, i) => {
-      const d = Math.min(1, Math.abs(i - pos));
-      c.style.setProperty('--s', String(1 - d * 0.1));
-      c.style.setProperty('--o', String(1 - d * 0.55));
-    });
-    prog.style.setProperty('--p', String(N > 1 ? pos / (N - 1) : 1));
-    prevBtn.disabled = pos < 0.05;
-    nextBtn.disabled = pos > N - 1.05;
-    setActive(Math.round(pos));
+    if (!wide.matches) return;
+    const held = infos.findIndex((el) => el.matches(':hover, :has(:focus-visible)'));
+    if (held >= 0) return setActive(held);
+    let i = 0;
+    infos.forEach((el, k) => { if (el.getBoundingClientRect().top < innerHeight / 2) i = k; });
+    setActive(i);
   }
-  const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
-
-  function setLive() {
-    const want = wide.matches && !reduced() && N > 1;
-    if (want !== live) {
-      live = want;
-      sc.classList.toggle('is-live', live);
-      if (!live) {
-        track.style.transform = '';
-        cards.forEach((c) => { c.style.removeProperty('--s'); c.style.removeProperty('--o'); });
-      }
-    }
-    render();
-    syncVideos();
-  }
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(pick); };
 
   addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  wide.addEventListener('change', setLive);
-  addEventListener('prefs', setLive);
-
-  prevBtn.addEventListener('click', () => go(active - 1));
-  nextBtn.addEventListener('click', () => go(active + 1));
-  // Tabbing to an off-screen card brings it to the centre
-  track.addEventListener('focusin', (e) => {
-    const c = (e.target as HTMLElement).closest<HTMLElement>('.sc-card');
-    if (live && c && Number(c.dataset.i) !== active) go(Number(c.dataset.i));
+  infos.forEach((el, k) => {
+    el.addEventListener('pointerenter', () => wide.matches && setActive(k));
+    el.addEventListener('focusin', schedule);
   });
-  // ←/→ only while the stage is pinned (they never scroll the page anyway)
-  addEventListener('keydown', (e) => {
-    if (!live || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.metaKey || e.ctrlKey) return;
-    const t = e.target as HTMLElement;
-    if (t.closest('input, textarea, select, [role="tablist"], .heat, canvas, dialog')) return;
-    const p = progress();
-    if (p <= 0 || p >= 1) return;
-    e.preventDefault();
-    go(active + (e.key === 'ArrowRight' ? 1 : -1));
-  });
-  // trackpad horizontal swipes
-  track.addEventListener('wheel', (e) => {
-    if (!live || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    window.scrollBy(0, e.deltaX * (range() / (N - 1)) / cards[0].offsetWidth);
-  }, { passive: false });
-  // pointer drag
-  let drag: { x: number; y0: number; moved: boolean } | null = null;
-  track.addEventListener('pointerdown', (e) => {
-    if (!live || e.button !== 0 || e.pointerType === 'touch') return;
-    drag = { x: e.clientX, y0: scrollY, moved: false };
-  });
-  addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; track.classList.add('dragging'); track.setPointerCapture?.(e.pointerId); }
-    if (drag.moved) window.scrollTo({ top: drag.y0 - dx * (range() / (N - 1)) / cards[0].offsetWidth, behavior: 'instant' as ScrollBehavior });
-  });
-  addEventListener('pointerup', () => {
-    if (!drag) return;
-    const moved = drag.moved;
-    drag = null;
-    track.classList.remove('dragging');
-    if (moved) {
-      go(Math.round(pos));
-      track.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
-    }
-  });
+  wide.addEventListener('change', () => { schedule(); syncVideos(); });
+  addEventListener('prefs', syncVideos);
 
   // only decode videos that are on screen
   const vio = new IntersectionObserver((es) => {
@@ -282,12 +151,10 @@ const total = String(projects.length).padStart(2, '0');
   }, { threshold: 0.4 });
   videos.forEach((v) => vio.observe(v));
   document.addEventListener('visibilitychange', () => (document.hidden ? videos.forEach((v) => v.pause()) : syncVideos()));
-
-  setLive();
+  schedule();
 
   // details open in the shared ProjectModal; previews pause while it is up and resume when it closes
   const open = (id: string) => { videos.forEach((v) => v.pause()); dispatchEvent(new CustomEvent('open-project', { detail: id })); };
   sc.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open!)));
-  sc.querySelector('[data-open-active]')!.addEventListener('click', () => cards[active].querySelector<HTMLElement>('[data-open]')!.click());
   document.getElementById('project-modal')?.addEventListener('close', syncVideos);
 </script>
