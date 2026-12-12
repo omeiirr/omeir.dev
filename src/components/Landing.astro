@@ -187,11 +187,14 @@
     ctx.restore();
   }
 
-  let callout = '';
+  let callout = '', sp = -1, last = 0;
   function render(now: number) {
     if (!W) return;
     const t = reduced() ? 0 : (now - t0) / 1000;
-    const p = progress();
+    // ease toward the scroll position so stepped mouse-wheel input glides (frame-rate independent, ~0.25 s lag)
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    sp = sp < 0 || reduced() ? progress() : sp + (progress() - sp) * (1 - Math.exp(-dt * 4));
+    const p = sp;
     const f = flightAt(p);
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(back, 0, 0, W, H);
